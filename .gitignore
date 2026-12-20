@@ -1,0 +1,37 @@
+# Dependencias
+node_modules/
+
+# Build
+dist/
+build/
+*.tsbuildinfo
+.vite/
+
+# Variables de entorno (solo se versionan los .example)
+.env
+.env.test
+.env.local
+.env.*
+!.env.example
+!.env.test.example
+
+# Claude Code (configuración personal)
+.claude/settings.local.json
+
+# Pruebas
+coverage/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Archivos subidos: nunca en disco (van a Cloudinary)
+uploads/
+
+# Editor / SO
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
