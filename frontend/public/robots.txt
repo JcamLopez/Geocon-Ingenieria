@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /admin
+# PENDIENTE: añadir "Sitemap: https://<dominio>/sitemap.xml"

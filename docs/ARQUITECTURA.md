@@ -1,6 +1,6 @@
 # Arquitectura técnica
 
-> Versión 0.1 · Fase 1 (documentación) · Complementa a [PRD.md](./PRD.md)
+> Versión 0.2 · Fase 2 (instalación y base de datos) · Complementa a [PRD.md](./PRD.md)
 
 ## 1. Visión general
 
@@ -37,14 +37,15 @@
 │   └── commands/               # comandos personalizados de Claude Code
 ├── shared/
 │   ├── src/
-│   │   ├── schemas/            # esquemas Zod por dominio (auth, project, media, service, contact, siteConfig, common)
+│   │   ├── schemas/            # esquemas Zod por dominio (common, siteConfig y, a medida que se implementen, auth, user, category, project, media, service, contact)
 │   │   ├── types/              # tipos derivados (z.infer) y DTOs de respuesta
 │   │   └── index.ts            # barrel de exportación
 │   ├── package.json            # "@geocon/shared"
 │   └── tsconfig.json
 ├── backend/
 │   ├── prisma/
-│   │   └── schema.prisma
+│   │   ├── schema.prisma
+│   │   └── seed.ts
 │   ├── src/
 │   │   ├── config/             # env (validado con Zod), prisma client, cloudinary, mailer
 │   │   ├── controllers/        # traducen HTTP ⇄ servicios; sin lógica de negocio
@@ -66,7 +67,7 @@
     ├── src/
     │   ├── components/         # UI reutilizable (Button, Modal, Lightbox, PriceTag…)
     │   ├── config/             # env de Vite, constantes, rutas de la API
-    │   ├── context/            # AuthContext, SiteConfigContext
+    │   ├── context/            # AuthContext
     │   ├── features/           # módulos por dominio: projects, services, contact, auth, messages, site-config
     │   ├── hooks/              # hooks genéricos (useDebounce, useMediaQuery…)
     │   ├── layouts/            # PublicLayout, AdminLayout
@@ -76,7 +77,7 @@
     │   ├── types/              # SOLO tipos de UI (props, estados de vista)
     │   ├── utils/              # formatPrice, cloudinaryUrl, formatDate…
     │   ├── App.tsx
-    │   ├── index.css           # directivas Tailwind
+    │   ├── index.css           # Tailwind 4 + paleta GEOCON (@theme)
     │   └── main.tsx
     ├── .env.example
     ├── index.html
@@ -96,194 +97,31 @@ Reglas de estructura:
 - En desarrollo, `npm run dev` ejecuta `tsc -w` de shared en paralelo con backend y frontend.
 - Solo depende de `zod`. No puede importar nada de backend ni frontend.
 - Convención: `projectCreateSchema` → `type ProjectCreateInput = z.infer<typeof projectCreateSchema>`.
-- Los enums de dominio (`ProjectCategory`, `MediaType`, `PriceType`, `MessageStatus`) se definen en shared como `z.enum([...])` con los **mismos valores** que en Prisma; un test del backend verifica que coincidan.
+- Los enums de dominio que use la API (`Role`, `MediaType`, `PriceType`, `MessageStatus`) se definen en shared como `z.enum([...])` con los **mismos valores** que en Prisma; un test del backend verifica que coincidan.
 
-## 3. Modelo de datos (Prisma + MySQL)
+## 3. Modelo de datos (Prisma 6 + MySQL)
 
-```prisma
-generator client {
-  provider = "prisma-client-js"
-}
+La definición vigente es [`backend/prisma/schema.prisma`](../backend/prisma/schema.prisma).
 
-datasource db {
-  provider = "mysql"
-  url      = env("DATABASE_URL")
-}
-
-enum Role {
-  ADMIN
-}
-
-enum ProjectCategory {
-  ESTUDIOS_GEOTECNICOS
-  ENSAYOS_LABORATORIO
-  PAVIMENTOS
-  CONTROL_CALIDAD
-  CIMENTACIONES
-  ESTABILIDAD_TALUDES
-  OTROS
-}
-
-enum MediaType {
-  IMAGE
-  VIDEO
-}
-
-enum PriceType {
-  FIXED // precio exacto
-  FROM  // "Desde $X"
-  QUOTE // "Bajo cotización" (price = null)
-}
-
-enum MessageStatus {
-  NEW
-  READ
-  ARCHIVED
-}
-
-model User {
-  id           Int       @id @default(autoincrement())
-  email        String    @unique @db.VarChar(191)
-  passwordHash String    @db.VarChar(255)
-  name         String    @db.VarChar(120)
-  role         Role      @default(ADMIN)
-  isActive     Boolean   @default(true)
-  lastLoginAt  DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-
-  @@map("users")
-}
-
-model Project {
-  id             Int             @id @default(autoincrement())
-  title          String          @db.VarChar(200)
-  slug           String          @unique @db.VarChar(191)
-  category       ProjectCategory
-  summary        String          @db.VarChar(300)
-  description    String          @db.Text
-  client         String?         @db.VarChar(150)
-  location       String?         @db.VarChar(150)
-  executedAt     DateTime?       @db.Date
-  scope          String?         @db.Text
-  /// Ficha técnica flexible: [{ "label": string, "value": string }] (validada con Zod)
-  technicalSpecs Json?
-  isPublished    Boolean         @default(false)
-  isFeatured     Boolean         @default(false)
-  sortOrder      Int             @default(0)
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-
-  media ProjectMedia[]
-
-  @@index([isPublished, category])
-  @@index([isPublished, isFeatured])
-  @@map("projects")
-}
-
-model ProjectMedia {
-  id           Int       @id @default(autoincrement())
-  projectId    Int
-  type         MediaType
-  publicId     String    @unique @db.VarChar(255) // public_id de Cloudinary (para borrar/transformar)
-  url          String    @db.VarChar(500)         // secure_url
-  thumbnailUrl String?   @db.VarChar(500)         // poster para videos
-  format       String?   @db.VarChar(20)
-  width        Int?
-  height       Int?
-  durationSec  Float?
-  bytes        Int?
-  altText      String?   @db.VarChar(200)
-  caption      String?   @db.VarChar(300)
-  isCover      Boolean   @default(false)
-  sortOrder    Int       @default(0)
-  createdAt    DateTime  @default(now())
-
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-
-  @@index([projectId, sortOrder])
-  @@map("project_media")
-}
-
-model ServicePrice {
-  id          Int       @id @default(autoincrement())
-  name        String    @db.VarChar(150)
-  slug        String    @unique @db.VarChar(191)
-  category    String    @db.VarChar(100)  // agrupación visual: "Ensayos de laboratorio", etc.
-  description String?   @db.Text
-  standard    String?   @db.VarChar(120)  // norma de referencia: "INV E-123", "ASTM D2487"
-  unit        String?   @db.VarChar(60)   // "por muestra", "por sondeo", "global"
-  priceType   PriceType @default(FIXED)
-  price       Decimal?  @db.Decimal(12, 2) // obligatorio si FIXED/FROM; null si QUOTE
-  currency    String    @default("COP") @db.VarChar(3)
-  notes       String?   @db.VarChar(300)
-  isActive    Boolean   @default(true)
-  sortOrder   Int       @default(0)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-
-  @@index([isActive, category, sortOrder])
-  @@map("service_prices")
-}
-
-model ContactMessage {
-  id              Int           @id @default(autoincrement())
-  name            String        @db.VarChar(120)
-  email           String        @db.VarChar(191)
-  phone           String?       @db.VarChar(30)
-  company         String?       @db.VarChar(150)
-  serviceInterest String?       @db.VarChar(150) // nombre del servicio al momento del envío
-  subject         String?       @db.VarChar(200)
-  message         String        @db.Text
-  status          MessageStatus @default(NEW)
-  emailSent       Boolean       @default(false)
-  emailError      String?       @db.VarChar(500)
-  ipAddress       String?       @db.VarChar(45)
-  userAgent       String?       @db.VarChar(300)
-  readAt          DateTime?
-  createdAt       DateTime      @default(now())
-
-  @@index([status, createdAt])
-  @@map("contact_messages")
-}
-
-/// Registro único (id = 1). Se crea en el seed y solo se actualiza.
-model SiteConfig {
-  id                    Int      @id @default(1)
-  companyName           String   @db.VarChar(150)
-  heroTitle             String?  @db.VarChar(200)
-  heroSubtitle          String?  @db.VarChar(300)
-  valueProposition      String?  @db.Text
-  /// Respaldo técnico: [{ "label": "Años de experiencia", "value": "15+" }, ...]
-  highlights            Json?
-  phone                 String?  @db.VarChar(30)
-  whatsappNumber        String?  @db.VarChar(20)  // formato internacional sin "+": 573001234567
-  whatsappMessage       String?  @db.VarChar(300)
-  publicEmail           String?  @db.VarChar(191)
-  contactRecipientEmail String   @db.VarChar(191) // destino de los correos del formulario
-  address               String?  @db.VarChar(200)
-  city                  String?  @db.VarChar(100)
-  businessHours         String?  @db.VarChar(200)
-  mapEmbedUrl           String?  @db.VarChar(1000)
-  facebookUrl           String?  @db.VarChar(300)
-  instagramUrl          String?  @db.VarChar(300)
-  linkedinUrl           String?  @db.VarChar(300)
-  youtubeUrl            String?  @db.VarChar(300)
-  tiktokUrl             String?  @db.VarChar(300)
-  pricesDisclaimer      String?  @db.VarChar(300)
-  updatedAt             DateTime @updatedAt
-
-  @@map("site_config")
-}
-```
+| Modelo | Contenido |
+|---|---|
+| `User` | Correo, hash, nombre, `role` (`SUPER_ADMIN` o `ADMIN`), `isActive`, `passwordChangedAt`. |
+| `Category` | Lista única para proyectos y servicios; administrable desde el panel. |
+| `Project` | Ficha del proyecto; `technicalSpecs` en `Json`. |
+| `ProjectMedia` | `source` = `CLOUDINARY` (archivo subido, con `publicId`) o `EXTERNAL` (URL de YouTube/Vimeo). |
+| `ServicePrice` | Servicio o ensayo; `priceType` `FIXED`, `FROM` o `QUOTE`. |
+| `ContactMessage` | Respaldo de todo mensaje del formulario. |
+| `SiteConfig` | Registro único (id = 1): textos, valores y cifras (`Json`), teléfonos, redes y correo receptor. |
 
 Notas de diseño:
-- `Json` (`technicalSpecs`, `highlights`) da flexibilidad sin tablas extra; su forma la garantiza Zod al escribir y al leer.
-- `ProjectMedia` se borra en cascada en MySQL, pero **el servicio debe borrar primero los recursos en Cloudinary** (la BD no conoce Cloudinary).
-- Solo un medio por proyecto con `isCover = true` (se garantiza en el servicio dentro de una transacción). Si no hay portada, se usa la primera imagen por `sortOrder`.
-- `price` es `Decimal`; se serializa a `number` en las respuestas. Regla Zod: `FIXED|FROM ⇒ price > 0`, `QUOTE ⇒ price = null`.
-- `serviceInterest` guarda el **texto** del servicio, no una FK, para que el mensaje conserve el contexto aunque el servicio se borre.
-- Seed (`prisma/seed.ts`, fase 2): crea el admin a partir de `ADMIN_EMAIL`/`ADMIN_PASSWORD` y el registro `SiteConfig` inicial.
+- Los campos `Json` (`technicalSpecs`, `highlights`, `values`) se validan con Zod (`shared/`) al escribir y al leer.
+- Una categoría en uso no se puede borrar (`onDelete: Restrict`).
+- El servicio borra primero en Cloudinary y luego en BD (solo `source = CLOUDINARY`).
+- Solo un medio por proyecto con `isCover = true` (transacción en el servicio).
+- `price` es `Decimal`; se serializa a `number`. `FIXED|FROM ⇒ price > 0`, `QUOTE ⇒ price = null`.
+- `serviceInterest` guarda el texto del servicio, no una FK.
+- `passwordChangedAt` invalida las sesiones emitidas antes de cambiar o restablecer la contraseña.
+- El seed es repetible y no pisa lo editado en el panel: crea el `SUPER_ADMIN` solo si no hay uno, `SiteConfig` solo si no existe y las categorías y servicios solo si no hay categorías.
 
 ## 4. API REST
 
@@ -298,25 +136,34 @@ Notas de diseño:
 |---|---|---|
 | GET | `/api/health` | Estado del servicio y de la BD. |
 | GET | `/api/site-config` | Configuración pública (excluye `contactRecipientEmail`). |
+| GET | `/api/categories` | Categorías activas. |
 | GET | `/api/projects` | Proyectos publicados. Query: `category`, `featured`, `page`, `limit`. Incluye portada. |
-| GET | `/api/projects/categories` | Categorías con conteo de proyectos publicados. |
 | GET | `/api/projects/:slug` | Detalle publicado con medios ordenados. 404 si no está publicado. |
 | GET | `/api/services` | Servicios activos ordenados por `category`, `sortOrder`. |
 | POST | `/api/contact` | Envía mensaje. Rate limit (5 / 15 min por IP) + honeypot. → 201 |
-| POST | `/api/auth/login` | `{ email, password }` → `{ token, user }`. Rate limit (10 / 15 min por IP). |
+| POST | `/api/auth/login` | `{ email, password }` → `{ data: user }` y cookie de sesión. Rate limit (10 / 15 min por IP). |
 
-### 4.2 Administración (requieren `Authorization: Bearer <token>`)
+### 4.2 Administración (requieren la cookie de sesión)
 
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/api/auth/me` | Usuario autenticado. |
+| POST | `/api/auth/logout` | Borra la cookie. → 204 |
+| PUT | `/api/auth/password` | Cambiar la contraseña propia (`currentPassword`, `newPassword`). |
+| GET | `/api/admin/users` | Lista de usuarios. |
+| POST | `/api/admin/users` | Crear usuario `ADMIN` (nunca `SUPER_ADMIN`). → 201 |
+| PATCH | `/api/admin/users/:id` | Activar/desactivar un `ADMIN`. Solo `SUPER_ADMIN`. |
+| PUT | `/api/admin/users/:id/password` | Restablecer la contraseña de un `ADMIN`. Solo `SUPER_ADMIN`. |
+| GET / POST | `/api/admin/categories` | Listar y crear categorías. |
+| PUT / DELETE | `/api/admin/categories/:id` | Editar; eliminar solo si no está en uso (409). |
 | GET | `/api/admin/dashboard` | Conteos: mensajes nuevos, proyectos publicados/borradores, servicios activos. |
 | GET | `/api/admin/projects` | Todos los proyectos. Query: `search`, `category`, `status`, `page`, `limit`. |
 | POST | `/api/admin/projects` | Crear proyecto. → 201 |
 | GET | `/api/admin/projects/:id` | Detalle (incluye borradores y medios). |
 | PUT | `/api/admin/projects/:id` | Actualizar proyecto. |
 | DELETE | `/api/admin/projects/:id` | Borra medios en Cloudinary y luego el proyecto. → 204 |
-| POST | `/api/admin/projects/:id/media` | `multipart/form-data`, campo `files` (1–10). Sube a Cloudinary y crea registros. → 201 |
+| POST | `/api/admin/projects/:id/media` | `multipart/form-data`, campo `files` (1–10, máx. 1 video). Sube a Cloudinary y crea registros. → 201 |
+| POST | `/api/admin/projects/:id/media/external` | `{ url }` de YouTube o Vimeo. → 201 |
 | PATCH | `/api/admin/projects/:id/media/:mediaId` | `altText`, `caption`, `isCover`. |
 | PUT | `/api/admin/projects/:id/media/order` | `{ "ids": [3, 1, 2] }` → reasigna `sortOrder`. |
 | DELETE | `/api/admin/projects/:id/media/:mediaId` | Borra en Cloudinary y en BD. → 204 |
@@ -336,16 +183,18 @@ Notas de diseño:
 
 ## 5. Flujos
 
-### 5.1 Autenticación (JWT)
+### 5.1 Autenticación (JWT en cookie `httpOnly`)
 
 1. `POST /api/auth/login` → valida con `loginSchema` (shared).
-2. Busca usuario activo por email; compara con `bcrypt.compare`. Si falla → 401 genérico ("Credenciales inválidas"), sin revelar si el email existe.
-3. Firma JWT HS256 con `JWT_SECRET` (≥ 32 caracteres), payload `{ sub: userId, role }`, expiración `JWT_EXPIRES_IN` (por defecto `8h`). Actualiza `lastLoginAt`.
-4. El frontend guarda el token en `localStorage`, lo envía como `Authorization: Bearer` desde `services/http.ts` y lo expone vía `AuthContext`.
-5. Middleware `requireAuth`: verifica firma y expiración, confirma que el usuario sigue activo y adjunta `req.user`. Cualquier fallo → 401.
-6. En el frontend, una respuesta 401 limpia la sesión y redirige a `/admin/login?next=<ruta>`. Logout = borrar token (stateless).
+2. Busca usuario activo por correo y compara con `bcryptjs`. Si falla → 401 genérico ("Credenciales inválidas").
+3. Firma JWT HS256 con `JWT_SECRET` (≥ 32 caracteres), payload `{ sub, role }`, expiración `JWT_EXPIRES_IN` (`8h`). Actualiza `lastLoginAt`.
+4. Lo entrega en una cookie `httpOnly`, `sameSite: 'lax'`, `secure` en producción. El frontend nunca lee el token: consulta `GET /api/auth/me`.
+5. `requireAuth`: lee la cookie (`cookie-parser`), verifica el token, confirma que el usuario sigue activo y que el token es posterior a `passwordChangedAt`, y adjunta `req.user`. Cualquier fallo → 401.
+6. `POST /api/auth/logout` borra la cookie. Un 401 en el frontend redirige a `/admin/login?next=<ruta>`.
 
-Decisión: *Bearer* en cabecera en lugar de cookie para evitar CSRF y no condicionar el despliegue a un mismo dominio. Mitigación de XSS: React escapa por defecto, no se usa `dangerouslySetInnerHTML` con contenido editable, Helmet con CSP y expiración corta.
+**Permisos:** `ADMIN` gestiona todo el contenido, cambia su contraseña y crea otros `ADMIN`. Solo `SUPER_ADMIN` desactiva cuentas y restablece contraseñas. Nadie puede editar, desactivar ni eliminar al `SUPER_ADMIN` desde otra cuenta.
+
+**Seguridad:** `helmet`; CORS estricto con `origin` = `CORS_ORIGIN` y `credentials: true`; `express-rate-limit` en login y contacto. `sameSite: 'lax'` mitiga CSRF y exige que frontend y API se publiquen bajo el mismo sitio. En desarrollo Vite hace proxy de `/api`.
 
 ### 5.2 Subida de medios a Cloudinary
 
@@ -362,12 +211,12 @@ Admin (FormData files[]) ─▶ requireAuth ─▶ multer.memoryStorage()
    ─▶ 201 { data: ProjectMedia[] }
 ```
 
-- Tipos permitidos: `image/jpeg`, `image/png`, `image/webp` (≤ 10 MB); `video/mp4`, `video/webm`, `video/quicktime` (≤ 50 MB). Máx. 10 archivos por petición. Límite multer global = 50 MB; el límite por tipo se valida en `fileFilter`/servicio.
+- Tipos permitidos: `image/jpeg`, `image/png`, `image/webp` (≤ 10 MB); `video/mp4`, `video/webm`, `video/quicktime` (≤ 50 MB). Máx. 10 archivos por petición y **1 solo video**. Los videos grandes pueden enlazarse por URL de YouTube/Vimeo (`source = EXTERNAL`), sin subirlos. Límite multer global = 50 MB; el límite por tipo se valida en `fileFilter`/servicio.
 - Errores de multer se traducen a 413/415 en el `errorHandler`.
 - **Nunca** se usa `diskStorage`, ni rutas temporales, ni carpeta `uploads/`.
 - Borrado: `cloudinary.uploader.destroy(publicId, { resource_type })` antes de borrar el registro. Si Cloudinary devuelve `not found`, se continúa.
 - Entrega: el frontend construye URLs con transformaciones (`f_auto,q_auto,w_<n>`) en `utils/cloudinaryUrl.ts`; para videos se usa `thumbnailUrl` como póster.
-- Riesgo conocido: los buffers ocupan RAM del proceso; por eso el tope de 50 MB por video y 10 archivos por petición. Si en el futuro se necesitan videos más grandes, migrar a subida firmada directa desde el navegador.
+- Riesgo conocido: los buffers ocupan RAM del proceso; por eso el tope de 50 MB, 1 video y 10 archivos por petición. Si en el futuro se necesitan videos más grandes, migrar a subida firmada directa desde el navegador.
 
 ### 5.3 Formulario de contacto y correos
 
@@ -390,53 +239,31 @@ Visitante ─▶ POST /api/contact ─▶ rateLimit ─▶ validate(contactMessa
 
 - `routes` → `middlewares` (auth, validate, upload) → `controllers` → `services` → Prisma / Cloudinary / mail.
 - Controladores delgados: leen `req`, llaman al servicio, responden. Sin Prisma en controladores.
-- Errores: los servicios lanzan `AppError` (y subclases `NotFoundError`, `ConflictError`, `UnauthorizedError`); un único `errorHandler` traduce `AppError`, `ZodError`, `MulterError` y errores Prisma conocidos (`P2002` → 409, `P2025` → 404). Nada de `try/catch` repetido en controladores: se usa `asyncHandler` (o Express 5).
+- Errores: los servicios lanzan `AppError` (y subclases `NotFoundError`, `ConflictError`, `UnauthorizedError`); un único `errorHandler` traduce `AppError`, `ZodError`, `MulterError` y errores Prisma conocidos (`P2002` → 409, `P2025` → 404). Nada de `try/catch` repetido en controladores: Express 5 ya captura los rechazos asíncronos.
 - `config/env.ts` valida `process.env` con Zod al arrancar; si falta algo, el proceso termina con un mensaje claro.
-- Seguridad: `helmet`, `cors` con `CORS_ORIGIN`, `express.json({ limit: "1mb" })`, `express-rate-limit` en login y contacto, `trust proxy` configurable.
+- Seguridad: `helmet`, `cors` con `CORS_ORIGIN`, `express.json({ limit: "1mb" })`, `cookie-parser`, `express-rate-limit` en login y contacto, `trust proxy` configurable.
 - Slugs generados en el servicio (`utils/slugify`) con sufijo numérico si hay colisión.
 
 ## 7. Frontend
 
 - React Router con dos layouts: `PublicLayout` (header, footer, botón WhatsApp flotante) y `AdminLayout` (sidebar), y `ProtectedRoute` para `/admin/*`.
-- Formularios con `react-hook-form` + `zodResolver` usando los esquemas de `@geocon/shared` (propuesta a confirmar en fase 2).
-- Datos remotos: cliente `fetch` tipado en `services/` (+ TanStack Query como propuesta a confirmar en fase 2 para caché e invalidación).
+- Formularios con `react-hook-form` + `zodResolver` usando los esquemas de `@geocon/shared`.
+- Datos remotos: cliente `fetch` tipado en `services/` + TanStack Query para caché e invalidación.
 - `features/<dominio>/` agrupa componentes, hooks y llamadas específicas de cada dominio; `pages/` solo compone.
 - Variables de entorno con prefijo `VITE_` (solo valores públicos). En desarrollo Vite hace *proxy* de `/api` → `http://localhost:4000`.
 
+### 7.1 Identidad visual
+Paleta (tokens en `frontend/src/index.css`): `navy` #0E2A5C, `steel` #236FA1, `accent` #F5820D, `surface` #F8FAFC, `metal` #94A3B8, `ink` #0F172A y blanco. Sobre el acento se usa texto `ink` (el blanco no alcanza contraste AA) y `metal` no se usa para texto.
+
+### 7.2 SEO técnico
+- `<title>` y `<meta name="description">` por página y proyecto (`hooks/usePageMeta`).
+- Open Graph **general** y JSON-LD `LocalBusiness` en `index.html`. El Open Graph por proyecto queda fuera del MVP: los rastreadores de WhatsApp/Facebook no ejecutan JavaScript.
+- URLs con `slug`, HTML semántico y `alt` en todas las imágenes.
+- `public/robots.txt` excluye `/admin`. `sitemap.xml` lo generará el backend a partir de los proyectos publicados (junto con el módulo de proyectos), cuando haya dominio.
+
 ## 8. Variables de entorno
 
-**backend/.env.example** (fase 2)
-
-```
-NODE_ENV=development
-PORT=4000
-CORS_ORIGIN=http://localhost:5173
-DATABASE_URL="mysql://USER:PASSWORD@localhost:3306/lab_suelos"
-JWT_SECRET=cambia-esto-por-un-secreto-de-32-caracteres-o-mas
-JWT_EXPIRES_IN=8h
-ADMIN_EMAIL=admin@example.com
-ADMIN_PASSWORD=cambia-esto
-CLOUDINARY_CLOUD_NAME=
-CLOUDINARY_API_KEY=
-CLOUDINARY_API_SECRET=
-CLOUDINARY_FOLDER=lab-suelos
-MAIL_PROVIDER=resend            # resend | smtp
-MAIL_FROM="Sitio web <no-reply@example.com>"
-RESEND_API_KEY=
-SMTP_HOST=
-SMTP_PORT=587
-SMTP_USER=
-SMTP_PASS=
-```
-
-**backend/.env.test.example**: igual, con `NODE_ENV=test`, `DATABASE_URL` apuntando a una BD separada (`lab_suelos_test`) y credenciales ficticias de Cloudinary/correo (se mockean).
-
-**frontend/.env.example**
-
-```
-VITE_API_URL=/api
-VITE_CLOUDINARY_CLOUD_NAME=
-```
+Las plantillas vigentes son `backend/.env.example`, `backend/.env.test.example` y `frontend/.env.example`. El backend carga `.env` (o `.env.test` con `NODE_ENV=test`) y lo valida en `config/env.ts`. Cloudinary y correo son opcionales hasta que se implementen sus módulos.
 
 ## 9. Pruebas
 
@@ -456,5 +283,5 @@ VITE_CLOUDINARY_CLOUD_NAME=
 | `npm run lint` | ESLint en los tres workspaces. |
 | `npm run test` | Vitest del backend (y shared si aplica). |
 | `npm run db:migrate` | `prisma migrate dev` en backend. |
-| `npm run db:seed` | Seed de admin y SiteConfig. |
+| `npm run db:seed` | Seed de SUPER_ADMIN, SiteConfig, categorías y servicios. |
 | `npm run db:studio` | Prisma Studio. |

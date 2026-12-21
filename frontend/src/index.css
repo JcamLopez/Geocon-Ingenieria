@@ -1,0 +1,14 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-navy: #0e2a5c;
+  --color-steel: #236fa1;
+  --color-accent: #f5820d;
+  --color-surface: #f8fafc;
+  --color-metal: #94a3b8;
+  --color-ink: #0f172a;
+}
+
+body {
+  @apply bg-surface text-ink antialiased;
+}
