@@ -139,7 +139,7 @@ Notas de diseño:
 | GET | `/api/categories` | Categorías activas. |
 | GET | `/api/projects` | Proyectos publicados. Query: `category`, `featured`, `page`, `limit`. Incluye portada. |
 | GET | `/api/projects/:slug` | Detalle publicado con medios ordenados. 404 si no está publicado. |
-| GET | `/api/services` | Servicios activos ordenados por `category`, `sortOrder`. |
+| GET | `/api/services` | Servicios activos (de categorías activas) ordenados por `category`, `sortOrder`. Query: `category` (slug), `search`. |
 | POST | `/api/contact` | Envía mensaje. Rate limit (5 / 15 min por IP) + honeypot. → 201 |
 | POST | `/api/auth/login` | `{ email, password }` → `{ data: user }` y cookie de sesión. Rate limit (10 / 15 min por IP). |
 
@@ -155,7 +155,8 @@ Notas de diseño:
 | PATCH | `/api/admin/users/:id` | Activar/desactivar un `ADMIN`. Solo `SUPER_ADMIN`. |
 | PUT | `/api/admin/users/:id/password` | Restablecer la contraseña de un `ADMIN`. Solo `SUPER_ADMIN`. |
 | GET / POST | `/api/admin/categories` | Listar y crear categorías. |
-| PUT / DELETE | `/api/admin/categories/:id` | Editar; eliminar solo si no está en uso (409). |
+| PUT / DELETE | `/api/admin/categories/:id` | Editar o activar/desactivar (el `slug` no cambia); eliminar solo si no está en uso (409). |
+| PUT | `/api/admin/categories/order` | `{ "ids": [...] }` reordenar. → 204 |
 | GET | `/api/admin/dashboard` | Conteos: mensajes nuevos, proyectos publicados/borradores, servicios activos. |
 | GET | `/api/admin/projects` | Todos los proyectos. Query: `search`, `category`, `status`, `page`, `limit`. |
 | POST | `/api/admin/projects` | Crear proyecto. → 201 |
@@ -167,10 +168,10 @@ Notas de diseño:
 | PATCH | `/api/admin/projects/:id/media/:mediaId` | `altText`, `caption`, `isCover`. |
 | PUT | `/api/admin/projects/:id/media/order` | `{ "ids": [3, 1, 2] }` → reasigna `sortOrder`. |
 | DELETE | `/api/admin/projects/:id/media/:mediaId` | Borra en Cloudinary y en BD. → 204 |
-| GET | `/api/admin/services` | Todos los servicios (activos e inactivos). |
+| GET | `/api/admin/services` | Todos los servicios (activos e inactivos). Query: `category` (slug), `search`. |
 | POST | `/api/admin/services` | Crear servicio. → 201 |
 | PUT | `/api/admin/services/:id` | Actualizar servicio. |
-| PUT | `/api/admin/services/order` | `{ "ids": [...] }` reordenar. |
+| PUT | `/api/admin/services/order` | `{ "ids": [...] }` reordenar (los ids de una categoría). → 204 |
 | DELETE | `/api/admin/services/:id` | Eliminar. → 204 |
 | GET | `/api/admin/site-config` | Configuración completa. |
 | PUT | `/api/admin/site-config` | Actualizar configuración. |
