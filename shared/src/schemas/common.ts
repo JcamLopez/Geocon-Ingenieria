@@ -1,0 +1,18 @@
+import { z } from 'zod';
+
+export const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email('Correo inválido').max(191));
+
+// bcrypt ignora lo que pase de 72 bytes.
+const utf8Length = (value: string) => encodeURIComponent(value).replace(/%../g, '_').length;
+
+/** Contraseña nueva (al crear, cambiar o restablecer). */
+export const passwordSchema = z
+  .string()
+  .min(8, 'Mínimo 8 caracteres')
+  .refine((value) => utf8Length(value) <= 72, 'Contraseña demasiado larga');
+
+export const idParamSchema = z.object({ id: z.coerce.number().int().positive() });

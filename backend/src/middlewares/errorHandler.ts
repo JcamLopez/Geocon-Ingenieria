@@ -1,9 +1,20 @@
+import { Prisma } from '@prisma/client';
 import type { ErrorRequestHandler } from 'express';
 import { AppError } from '../errors/AppError.js';
 
+const prismaErrors: Record<string, AppError> = {
+  P2002: new AppError(409, 'CONFLICT', 'Ese registro ya existe'),
+  P2025: new AppError(404, 'NOT_FOUND', 'Recurso no encontrado'),
+};
+
 export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
-  if (error instanceof AppError) {
-    const { status, code, message, details } = error;
+  const known =
+    error instanceof Prisma.PrismaClientKnownRequestError
+      ? (prismaErrors[error.code] ?? error)
+      : error;
+
+  if (known instanceof AppError) {
+    const { status, code, message, details } = known;
     res.status(status).json({ error: { code, message, details } });
     return;
   }

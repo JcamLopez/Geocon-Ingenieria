@@ -187,9 +187,9 @@ Notas de diseño:
 
 1. `POST /api/auth/login` → valida con `loginSchema` (shared).
 2. Busca usuario activo por correo y compara con `bcryptjs`. Si falla → 401 genérico ("Credenciales inválidas").
-3. Firma JWT HS256 con `JWT_SECRET` (≥ 32 caracteres), payload `{ sub, role }`, expiración `JWT_EXPIRES_IN` (`8h`). Actualiza `lastLoginAt`.
+3. Firma JWT HS256 con `JWT_SECRET` (≥ 32 caracteres), payload `{ sub, pca }` (`pca` = `passwordChangedAt` en ms, o 0), expiración `JWT_EXPIRES_IN` (`8h`). Actualiza `lastLoginAt`.
 4. Lo entrega en una cookie `httpOnly`, `sameSite: 'lax'`, `secure` en producción. El frontend nunca lee el token: consulta `GET /api/auth/me`.
-5. `requireAuth`: lee la cookie (`cookie-parser`), verifica el token, confirma que el usuario sigue activo y que el token es posterior a `passwordChangedAt`, y adjunta `req.user`. Cualquier fallo → 401.
+5. `requireAuth`: lee la cookie (`cookie-parser`), verifica el token, confirma que el usuario sigue activo y que `pca` coincide con `passwordChangedAt`, y adjunta `req.user` (el rol se lee de la BD). Cualquier fallo → 401.
 6. `POST /api/auth/logout` borra la cookie. Un 401 en el frontend redirige a `/admin/login?next=<ruta>`.
 
 **Permisos:** `ADMIN` gestiona todo el contenido, cambia su contraseña y crea otros `ADMIN`. Solo `SUPER_ADMIN` desactiva cuentas y restablece contraseñas. Nadie puede editar, desactivar ni eliminar al `SUPER_ADMIN` desde otra cuenta.
@@ -268,7 +268,7 @@ Las plantillas vigentes son `backend/.env.example`, `backend/.env.test.example` 
 ## 9. Pruebas
 
 - **Vitest** en backend; `supertest` contra `app.ts` (sin `listen`).
-- BD de pruebas MySQL separada; `prisma migrate reset --force` (solo con `.env.test`) antes de la suite y limpieza de tablas entre archivos.
+- BD de pruebas MySQL separada, con nombre terminado en `_test` (si no, la suite se detiene). Antes de la suite se aplica `prisma migrate deploy`; cada archivo limpia las tablas que usa y los archivos corren en serie.
 - Cloudinary y correo se mockean con `vi.mock`.
 - Cobertura mínima esperada: auth (login OK/KO, ruta protegida), contacto (guarda aunque falle el correo, honeypot, validación), CRUD de proyectos/servicios, reglas de `priceType`, borrado de medios.
 - Esquemas de `shared` con pruebas unitarias propias cuando tengan reglas (`refine`).
