@@ -1,8 +1,12 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { AuthProvider } from './context/AuthContext';
+import { AdminLayout } from './layouts/AdminLayout';
+import { CategoriesPage } from './pages/CategoriesPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
+import { ServicesPage } from './pages/ServicesPage';
+import { UsersPage } from './pages/UsersPage';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 
 export function App() {
@@ -16,8 +20,13 @@ export function App() {
             <Routes>
               <Route path="login" element={<LoginPage />} />
               <Route element={<ProtectedRoute />}>
-                <Route index element={<DashboardPage />} />
-                <Route path="*" element={<Navigate to="/admin" replace />} />
+                <Route element={<AdminLayout />}>
+                  <Route index element={<DashboardPage />} />
+                  <Route path="categorias" element={<CategoriesPage />} />
+                  <Route path="servicios" element={<ServicesPage />} />
+                  <Route path="usuarios" element={<UsersPage />} />
+                  <Route path="*" element={<Navigate to="/admin" replace />} />
+                </Route>
               </Route>
             </Routes>
           </AuthProvider>
