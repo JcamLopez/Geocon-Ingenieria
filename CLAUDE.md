@@ -1,14 +1,18 @@
 # CLAUDE.md
 
-Sitio web autoadministrable (CMS a medida) para un laboratorio de suelos: parte pública (inicio, portafolio, servicios/precios, contacto) y panel admin con JWT.
+Sitio web autoadministrable (CMS a medida) de **GEOCON INGENIERÍA Y ARQUITECTURA S.A.S** (Florencia, Caquetá): parte pública (inicio, portafolio, servicios/precios, contacto) y panel admin con JWT en cookie `httpOnly`.
 
 **Antes de implementar cualquier módulo nuevo, lee `docs/PRD.md` y `docs/ARQUITECTURA.md`.** Si algo choca con esos documentos, pregunta antes de desviarte y actualiza el documento en el mismo cambio.
+
+## Código mínimo y mantenible
+- **KISS y YAGNI estrictos**: escribe el código mínimo necesario, claro, seguro y fácil de mantener.
+- Cero sobre-ingeniería, cero abstracciones innecesarias y cero librerías que no sean estrictamente indispensables.
 
 ## Stack
 - Monorepo npm workspaces: `shared/`, `backend/`, `frontend/`. `concurrently` en la raíz. **Sin Docker**, MySQL local.
 - `shared/` (`@geocon/shared`): esquemas Zod + tipos con `z.infer`. Única fuente de validación.
 - `backend/`: Node + Express + TypeScript + Prisma (MySQL) + Vitest/supertest. multer en memoria → Cloudinary. Correo con Resend o Nodemailer.
-- `frontend/`: React + Vite + TypeScript + Tailwind CSS + React Router.
+- `frontend/`: React + Vite + TypeScript + Tailwind CSS + React Router, react-hook-form (con los esquemas de `shared/`) y TanStack Query. ESLint + Prettier. Mobile-first.
 - ESM y TypeScript `strict` en todos los paquetes.
 
 ## Comandos (raíz)
@@ -19,7 +23,7 @@ npm run typecheck    # tsc --noEmit en todos los workspaces
 npm run lint
 npm run test         # Vitest (backend)
 npm run db:migrate   # prisma migrate dev
-npm run db:seed      # admin + SiteConfig inicial
+npm run db:seed      # SUPER_ADMIN, SiteConfig, categorías y servicios iniciales
 npm run db:studio
 npx prisma validate --schema backend/prisma/schema.prisma
 ```
@@ -38,7 +42,10 @@ Un solo workspace: `npm run <script> -w backend` (o `-w frontend`, `-w shared`).
 10. Cambios en `schema.prisma` ⇒ crear migración (`db:migrate`), nunca editar migraciones ya aplicadas ni usar `migrate reset` fuera de la BD de pruebas.
 11. No instales dependencias nuevas sin justificarlo y avisar.
 12. Código e identificadores en inglés; textos de UI en español (es-CO).
-13. Todo endpoint nuevo lleva pruebas en `backend/tests/`. Antes de dar algo por terminado: `npm run typecheck` y `npm run test`.
+13. Sesión solo en cookie `httpOnly` (`sameSite: 'lax'`, `secure` en producción). Nunca guardar tokens en `localStorage`.
+14. Roles `SUPER_ADMIN` y `ADMIN`: ningún `ADMIN` puede editar, desactivar ni eliminar al `SUPER_ADMIN`, ni crear otro. Las reglas se aplican en `services/`.
+15. Subidas: imágenes ≤ 10 MB, videos ≤ 50 MB, máximo 1 video por petición.
+16. Todo endpoint nuevo lleva pruebas en `backend/tests/`. Antes de dar algo por terminado: `npm run typecheck` y `npm run test`.
 
 ## Comandos personalizados
 - `/nuevo-modulo <dominio>`: implementa un módulo siguiendo la arquitectura.

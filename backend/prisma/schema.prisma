@@ -1,0 +1,198 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+enum MediaSource {
+  CLOUDINARY
+  EXTERNAL // URL de YouTube/Vimeo
+}
+
+enum PriceType {
+  FIXED // precio exacto
+  FROM // "Desde $X"
+  QUOTE // "Bajo cotización" (price = null)
+}
+
+enum MessageStatus {
+  NEW
+  READ
+  ARCHIVED
+}
+
+model User {
+  id                Int       @id @default(autoincrement())
+  email             String    @unique @db.VarChar(191)
+  passwordHash      String    @db.VarChar(255)
+  name              String    @db.VarChar(120)
+  role              Role      @default(ADMIN)
+  isActive          Boolean   @default(true)
+  /// Las sesiones emitidas antes de esta fecha dejan de ser válidas
+  passwordChangedAt DateTime?
+  lastLoginAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@map("users")
+}
+
+model Category {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique @db.VarChar(100)
+  slug      String   @unique @db.VarChar(120)
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  projects Project[]
+  services ServicePrice[]
+
+  @@map("categories")
+}
+
+model Project {
+  id             Int       @id @default(autoincrement())
+  title          String    @db.VarChar(200)
+  slug           String    @unique @db.VarChar(191)
+  categoryId     Int
+  summary        String    @db.VarChar(300)
+  description    String    @db.Text
+  client         String?   @db.VarChar(150)
+  location       String?   @db.VarChar(150)
+  executedAt     DateTime? @db.Date
+  scope          String?   @db.Text
+  /// Ficha técnica: [{ "label": string, "value": string }] (validada con Zod)
+  technicalSpecs Json?
+  isPublished    Boolean   @default(false)
+  isFeatured     Boolean   @default(false)
+  sortOrder      Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  category Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  media    ProjectMedia[]
+
+  @@index([isPublished, categoryId])
+  @@index([isPublished, isFeatured])
+  @@map("projects")
+}
+
+model ProjectMedia {
+  id           Int         @id @default(autoincrement())
+  projectId    Int
+  type         MediaType
+  source       MediaSource @default(CLOUDINARY)
+  /// public_id de Cloudinary; null en videos externos
+  publicId     String?     @unique @db.VarChar(255)
+  url          String      @db.VarChar(500)
+  thumbnailUrl String?     @db.VarChar(500)
+  format       String?     @db.VarChar(20)
+  width        Int?
+  height       Int?
+  durationSec  Float?
+  bytes        Int?
+  altText      String?     @db.VarChar(200)
+  caption      String?     @db.VarChar(300)
+  isCover      Boolean     @default(false)
+  sortOrder    Int         @default(0)
+  createdAt    DateTime    @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, sortOrder])
+  @@map("project_media")
+}
+
+model ServicePrice {
+  id          Int       @id @default(autoincrement())
+  name        String    @db.VarChar(200)
+  slug        String    @unique @db.VarChar(191)
+  categoryId  Int
+  description String?   @db.Text
+  standard    String?   @db.VarChar(120) // norma de referencia
+  unit        String?   @db.VarChar(60)
+  priceType   PriceType @default(QUOTE)
+  price       Decimal?  @db.Decimal(12, 2) // obligatorio si FIXED/FROM; null si QUOTE
+  currency    String    @default("COP") @db.VarChar(3)
+  notes       String?   @db.VarChar(300)
+  isActive    Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@index([isActive, categoryId, sortOrder])
+  @@map("service_prices")
+}
+
+model ContactMessage {
+  id              Int           @id @default(autoincrement())
+  name            String        @db.VarChar(120)
+  email           String        @db.VarChar(191)
+  phone           String?       @db.VarChar(30)
+  company         String?       @db.VarChar(150)
+  serviceInterest String?       @db.VarChar(200) // nombre del servicio al momento del envío
+  subject         String?       @db.VarChar(200)
+  message         String        @db.Text
+  status          MessageStatus @default(NEW)
+  emailSent       Boolean       @default(false)
+  emailError      String?       @db.VarChar(500)
+  ipAddress       String?       @db.VarChar(45)
+  userAgent       String?       @db.VarChar(300)
+  readAt          DateTime?
+  createdAt       DateTime      @default(now())
+
+  @@index([status, createdAt])
+  @@map("contact_messages")
+}
+
+/// Registro único (id = 1). Se crea en el seed y solo se actualiza.
+model SiteConfig {
+  id                    Int      @id @default(1)
+  companyName           String   @db.VarChar(150)
+  heroTitle             String?  @db.VarChar(200)
+  heroSubtitle          String?  @db.VarChar(300)
+  valueProposition      String?  @db.Text
+  aboutUs               String?  @db.Text
+  mission               String?  @db.Text
+  vision                String?  @db.Text
+  /// ["Respeto", ...]
+  values                Json?
+  /// [{ "label": string, "value": string }]
+  highlights            Json?
+  phonePrimary          String?  @db.VarChar(30)
+  phoneSecondary        String?  @db.VarChar(30)
+  whatsappNumber        String?  @db.VarChar(20) // formato internacional sin "+"
+  whatsappMessage       String?  @db.VarChar(300)
+  publicEmail           String?  @db.VarChar(191)
+  contactRecipientEmail String   @db.VarChar(191) // nunca se expone en la API pública
+  address               String?  @db.VarChar(200)
+  city                  String?  @db.VarChar(100)
+  businessHours         String?  @db.VarChar(200)
+  mapEmbedUrl           String?  @db.VarChar(1000)
+  facebookUrl           String?  @db.VarChar(300)
+  instagramUrl          String?  @db.VarChar(300)
+  linkedinUrl           String?  @db.VarChar(300)
+  youtubeUrl            String?  @db.VarChar(300)
+  tiktokUrl             String?  @db.VarChar(300)
+  pricesDisclaimer      String?  @db.VarChar(300)
+  updatedAt             DateTime @updatedAt
+
+  @@map("site_config")
+}

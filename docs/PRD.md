@@ -1,10 +1,10 @@
-# PRD — Sitio web autoadministrable para laboratorio de suelos
+# PRD — Sitio web autoadministrable de GEOCON Ingeniería y Arquitectura
 
-> Versión 0.1 · Fase 1 (documentación) · Estado: borrador para aprobación
+> Versión 0.2 · Fase 2 (instalación y base de datos) · Estado: aprobado
 
 ## 1. Contexto y objetivo
 
-La empresa es un laboratorio de suelos e ingeniería geotécnica. Necesita un sitio web propio que:
+**GEOCON INGENIERÍA Y ARQUITECTURA S.A.S** (Florencia, Caquetá, Colombia) es una empresa familiar de consultoría, diseños geotécnicos y arquitectura, con laboratorio de suelos, concretos y pavimentos. Necesita un sitio web propio que:
 
 1. Comunique su propuesta de valor y respaldo técnico a clientes potenciales (constructoras, entidades públicas, ingenieros, particulares).
 2. Muestre evidencia de experiencia mediante un portafolio de proyectos ejecutados con fotos y videos.
@@ -24,9 +24,10 @@ La empresa es un laboratorio de suelos e ingeniería geotécnica. Necesita un si
 | Rol | Descripción | Acceso |
 |---|---|---|
 | **Visitante** | Usuario anónimo del sitio público. | Ver contenido publicado, enviar formulario de contacto, abrir WhatsApp/redes. |
-| **Administrador** | Personal de la empresa con credenciales. | Todo el panel `/admin`, protegido con JWT. |
+| **ADMIN** (cliente) | Personal de la empresa. | Todo el contenido del CMS; cambia su contraseña y puede crear otros `ADMIN`. |
+| **SUPER_ADMIN** (desarrollador) | Cuenta creada por el *seed*. | Control total; además desactiva cuentas `ADMIN` y restablece sus contraseñas. |
 
-- En el MVP existe **un solo rol** (`ADMIN`). Puede haber más de un usuario administrador, pero se crean mediante el *seed* o un script de consola, no desde la interfaz.
+- Ningún `ADMIN` puede editar, desactivar ni eliminar al `SUPER_ADMIN`, ni crear otro.
 - No hay registro público de usuarios.
 
 ## 3. Alcance funcional — Parte pública
@@ -41,7 +42,7 @@ La empresa es un laboratorio de suelos e ingeniería geotécnica. Necesita un si
 
 ### 3.2 Portafolio de proyectos (`/proyectos`)
 - Listado en tarjetas (portada, título, categoría, ubicación, año).
-- **Filtro por categoría** (chips o pestañas) reflejado en la URL (`/proyectos?categoria=PAVIMENTOS`) para poder compartir el enlace.
+- **Filtro por categoría** (chips o pestañas) reflejado en la URL (`/proyectos?categoria=ensayos-en-suelos`) para poder compartir el enlace.
 - Paginación o "cargar más" (12 por página).
 - Solo se muestran proyectos con `isPublished = true`.
 
@@ -52,7 +53,7 @@ La empresa es un laboratorio de suelos e ingeniería geotécnica. Necesita un si
 - Enlace a proyectos relacionados de la misma categoría (opcional si el tiempo lo permite; ver §7).
 
 ### 3.4 Servicios y precios (`/servicios`)
-- Catálogo agrupado por categoría de servicio (p. ej. "Ensayos de laboratorio", "Estudios geotécnicos", "Control de calidad").
+- Catálogo agrupado por categoría de servicio (p. ej. "Ensayos en Suelos", "Consultorías y Diseños").
 - Cada servicio muestra: nombre, descripción corta, norma de referencia (opcional), unidad (p. ej. "por muestra") y precio con **tres modalidades**:
   - `FIXED` → "$ 85.000"
   - `FROM` → "Desde $ 1.200.000"
@@ -71,7 +72,7 @@ La empresa es un laboratorio de suelos e ingeniería geotécnica. Necesita un si
 
 ## 4. Alcance funcional — Panel de administración (`/admin`)
 
-Todas las pantallas, salvo el login, requieren sesión válida (JWT). Si el token expira, se redirige al login conservando la ruta de destino.
+Todas las pantallas, salvo el login, requieren sesión válida (cookie `httpOnly`). Si la sesión expira, se redirige al login conservando la ruta de destino.
 
 ### 4.1 Login (`/admin/login`)
 - Correo y contraseña. Mensaje genérico ante credenciales inválidas.
@@ -85,7 +86,8 @@ Todas las pantallas, salvo el login, requieren sesión válida (JWT). Si el toke
 - **Crear / editar** (`/admin/proyectos/nuevo`, `/admin/proyectos/:id`): título, slug (autogenerado y editable), categoría, resumen, descripción, cliente, ubicación, fecha de ejecución, alcance, ficha técnica (filas etiqueta/valor añadibles y reordenables), publicado, destacado, orden.
 - **Gestión de medios** dentro de la edición del proyecto:
   - Subir varias fotos/videos a la vez (arrastrar y soltar), con barra de progreso.
-  - Tipos permitidos: JPG, PNG, WebP (≤ 10 MB) y MP4, WebM, MOV (≤ 50 MB). Máximo 10 archivos por envío.
+  - Tipos permitidos: JPG, PNG, WebP (≤ 10 MB) y MP4, WebM, MOV (≤ 50 MB). Máximo 10 archivos y 1 video por envío.
+  - Agregar videos por URL de YouTube o Vimeo.
   - Editar texto alternativo y leyenda, marcar portada, reordenar, eliminar (también se borra en Cloudinary).
 - Eliminar proyecto con confirmación (borra sus medios en Cloudinary).
 
@@ -97,12 +99,18 @@ Todas las pantallas, salvo el login, requieren sesión válida (JWT). Si el toke
 ### 4.5 Configuración del sitio (`/admin/configuracion`)
 - **Contacto**: nombre de la empresa, teléfono, número de WhatsApp (formato internacional), mensaje predeterminado de WhatsApp, correo público, **correo receptor del formulario**, dirección, ciudad, horario, URL del mapa.
 - **Redes sociales**: Facebook, Instagram, LinkedIn, YouTube, TikTok (cualquiera puede quedar vacía y entonces no se muestra).
-- **Textos institucionales básicos**: título y subtítulo del hero, propuesta de valor, lista de respaldo técnico (cifras/credenciales), nota legal de precios.
+- **Textos institucionales**: título y subtítulo del hero, propuesta de valor, quiénes somos, misión, visión, valores, lista de respaldo técnico (cifras/credenciales), nota legal de precios.
 
 ### 4.6 Buzón de mensajes (`/admin/mensajes`)
 - Lista paginada (más recientes primero) con filtro por estado: `NEW`, `READ`, `ARCHIVED`; búsqueda por nombre/correo.
 - Indicador de si el correo de notificación se envió o falló.
 - Detalle del mensaje (al abrirlo pasa a `READ`), acciones: marcar como no leído, archivar, eliminar, responder (abre `mailto:` / WhatsApp).
+
+### 4.7 Categorías (`/admin/categorias`)
+- Crear, editar, ordenar y desactivar. Las usan proyectos y servicios; no se puede borrar una en uso.
+
+### 4.8 Usuarios (`/admin/usuarios`)
+- Crear usuarios `ADMIN`. Desactivar y restablecer contraseña (solo `SUPER_ADMIN`). Cambiar la contraseña propia.
 
 ## 5. Mapa de pantallas
 
@@ -121,38 +129,58 @@ Todas las pantallas, salvo el login, requieren sesión válida (JWT). Si el toke
 | `/admin/proyectos/:id` | Editar proyecto + medios | Admin |
 | `/admin/servicios` | Lista / edición de servicios | Admin |
 | `/admin/configuracion` | Configuración del sitio | Admin |
+| `/admin/categorias` | Categorías | Admin |
+| `/admin/usuarios` | Usuarios y contraseña | Admin |
 | `/admin/mensajes` | Buzón | Admin |
 | `/admin/mensajes/:id` | Detalle de mensaje | Admin |
 
-## 6. Requisitos no funcionales
+## 6. Checklist de requisitos
 
-- **Responsive** (mobile-first) con Tailwind CSS.
-- **Rendimiento**: imágenes servidas por Cloudinary con transformaciones (`f_auto,q_auto`, anchos adaptados); carga diferida de galería; objetivo Lighthouse ≥ 85 en móvil.
-- **SEO básico**: `<title>` y meta descripción por página, URLs amigables con slug, textos alternativos en imágenes.
-- **Accesibilidad**: contraste AA, navegación con teclado en menús, formularios y lightbox, etiquetas en todos los campos.
-- **Seguridad**: contraseñas con bcrypt, JWT con expiración, rate limiting en login y contacto, Helmet, CORS restringido, validación Zod en todas las entradas, ningún secreto en el frontend ni en el repositorio.
-- **Idioma**: interfaz en español (Colombia). Código e identificadores en inglés.
-- **Calidad**: pruebas con Vitest en backend (servicios y endpoints críticos: auth, contacto, CRUD) y TypeScript estricto en los tres paquetes.
+### Funcionales
+- [ ] RF-01 Inicio con hero, propuesta de valor, respaldo técnico y destacados.
+- [ ] RF-02 Quiénes somos, misión, visión y valores.
+- [ ] RF-03 Portafolio con filtro por categoría y paginación.
+- [ ] RF-04 Detalle de proyecto con ficha técnica y galería (fotos, videos y URL externa).
+- [ ] RF-05 Servicios y precios agrupados por categoría.
+- [ ] RF-06 Formulario de contacto: guarda en MySQL y envía correo (Resend o SMTP).
+- [ ] RF-07 WhatsApp y redes sociales.
+- [ ] RF-08 Login, `me`, logout y cambio de contraseña.
+- [ ] RF-09 Gestión de usuarios según rol.
+- [ ] RF-10 CRUD de categorías.
+- [ ] RF-11 CRUD de proyectos y medios.
+- [ ] RF-12 CRUD de servicios.
+- [ ] RF-13 Configuración del sitio.
+- [ ] RF-14 Buzón de mensajes y escritorio.
+
+### No funcionales
+- [ ] RNF-01 Mobile-first (≥ 360 px), tablet y escritorio.
+- [ ] RNF-02 Imágenes con `f_auto,q_auto`, carga diferida y Lighthouse móvil ≥ 85.
+- [ ] RNF-03 SEO: título y descripción por página, slugs, HTML semántico, `alt`.
+- [ ] RNF-04 Open Graph general, `robots.txt`, `sitemap.xml` y JSON-LD `LocalBusiness`.
+- [ ] RNF-05 Accesibilidad: contraste AA y navegación con teclado.
+- [ ] RNF-06 Seguridad: cookie `httpOnly`, bcrypt, Helmet, CORS estricto, rate limiting, validación Zod.
+- [ ] RNF-07 Sin archivos en disco; imágenes ≤ 10 MB, videos ≤ 50 MB, 1 video por petición.
+- [ ] RNF-08 Interfaz en español (es-CO), código en inglés.
+- [ ] RNF-09 TypeScript estricto, ESLint, Prettier y pruebas Vitest.
 
 ## 7. Fuera de alcance (MVP)
 
-- Docker, CI/CD y despliegue automatizado (se documentará el despliegue manual más adelante).
-- Registro de usuarios, múltiples roles/permisos y gestión de usuarios desde la interfaz.
-- Recuperación de contraseña por correo (en el MVP se restablece con script de consola).
-- Portal de clientes, consulta de resultados de ensayos o descarga de informes.
+- Docker, CI/CD y despliegue automatizado.
+- Registro público y permisos granulares más allá de los dos roles.
+- Recuperación de contraseña por correo (la restablece el `SUPER_ADMIN`).
+- Portal de clientes, resultados de ensayos o descarga de informes.
 - Cotizador automático, carrito o pagos en línea.
-- Blog/noticias, multi-idioma, chat en vivo.
-- Respuesta automática por correo al visitante (candidato para la siguiente fase).
-- Categorías de proyecto administrables desde el panel (en el MVP son una lista fija; cambiarla requiere migración).
-- Analítica propia (se puede añadir Google Analytics / Search Console por configuración posterior).
-- Proyectos relacionados en el detalle (deseable, solo si sobra tiempo).
-- Almacenamiento de archivos en el servidor: **todos** los medios viven en Cloudinary.
+- Blog, multi-idioma, chat en vivo y respuesta automática al visitante.
+- Open Graph por proyecto (requiere renderizado en servidor).
+- Analítica propia y proyectos relacionados.
+- Archivos en el servidor: todos los medios subidos viven en Cloudinary.
 
-## 8. Supuestos y preguntas abiertas
+## 8. Datos iniciales y pendientes
 
-1. **Categorías de proyecto** propuestas (confirmar con la empresa): Estudios geotécnicos, Ensayos de laboratorio, Pavimentos, Control de calidad de materiales, Cimentaciones, Estabilidad de taludes, Otros.
-2. **Proveedor de correo**: Resend (recomendado por simplicidad) o SMTP con Nodemailer; el backend admite ambos por configuración.
-3. **Moneda**: COP sin decimales en la visualización.
-4. **Plan de Cloudinary**: el gratuito limita imágenes a 10 MB y videos a 100 MB; el MVP fija 50 MB para videos porque se procesan en memoria.
-5. **Dominio y hosting**: por definir; no condicionan el MVP.
-6. **Política de tratamiento de datos** (Ley 1581 de 2012): la empresa debe suministrar el texto o enlace.
+- **Categorías:** Consultorías y Diseños, Ensayos en Concretos, Ensayos en Suelos, Caracterización de Agregados, Mezcla Asfáltica, Estudios de Suelos con Perforación, Ingeniería, Arquitectura y Patología (las tres últimas sin servicios).
+- **Contacto:** 312 582 4848 (WhatsApp +57 312 582 4848) y 321 499 9793.
+- [ ] Confirmar el correo receptor: `geoeconingenieriasas@gmail.com` (¿"geocon" o "geoecon"?).
+- [ ] Redes sociales, dirección, horario, textos del hero y cifras de respaldo.
+- [ ] Archivo del logo y detalle de servicios de Ingeniería, Arquitectura y Patología.
+- [ ] Texto de tratamiento de datos (Ley 1581 de 2012).
+- [ ] Dominio y hosting. Moneda: COP sin decimales.
