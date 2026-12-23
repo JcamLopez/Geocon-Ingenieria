@@ -144,11 +144,11 @@ Todas las pantallas, salvo el login, requieren sesión válida (cookie `httpOnly
 - [ ] RF-05 Servicios y precios agrupados por categoría.
 - [ ] RF-06 Formulario de contacto: guarda en MySQL y envía correo (Resend o SMTP).
 - [ ] RF-07 WhatsApp y redes sociales.
-- [ ] RF-08 Login, `me`, logout y cambio de contraseña.
-- [ ] RF-09 Gestión de usuarios según rol.
-- [ ] RF-10 CRUD de categorías.
+- [x] RF-08 Login, `me`, logout y cambio de contraseña.
+- [x] RF-09 Gestión de usuarios según rol.
+- [x] RF-10 CRUD de categorías.
 - [ ] RF-11 CRUD de proyectos y medios.
-- [ ] RF-12 CRUD de servicios.
+- [x] RF-12 CRUD de servicios.
 - [ ] RF-13 Configuración del sitio.
 - [ ] RF-14 Buzón de mensajes y escritorio.
 
