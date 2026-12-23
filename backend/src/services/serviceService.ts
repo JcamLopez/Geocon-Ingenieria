@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '../config/prisma.js';
 import { AppError } from '../errors/AppError.js';
 import { uniqueSlug } from '../utils/slugify.js';
+import { assertCategoryExists } from './categoryService.js';
 
 const include = {
   category: { select: { id: true, name: true, slug: true } },
@@ -42,14 +43,6 @@ async function findServices({ category, search }: ServiceFilter, onlyActive: boo
 export const listActiveServices = (filter: ServiceFilter) => findServices(filter, true);
 
 export const listServices = (filter: ServiceFilter) => findServices(filter, false);
-
-async function assertCategoryExists(id: number) {
-  if (!(await prisma.category.findUnique({ where: { id }, select: { id: true } }))) {
-    throw new AppError(400, 'VALIDATION_ERROR', 'Datos inválidos', [
-      { path: 'categoryId', message: 'La categoría no existe' },
-    ]);
-  }
-}
 
 /** Posición al final de la categoría. */
 async function nextSortOrder(categoryId: number) {

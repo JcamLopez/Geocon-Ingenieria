@@ -114,7 +114,15 @@ describe('categorías', () => {
     const empty = (await create('Vacía')).body.data.id;
     await prisma.servicePrice.create({ data: { name: 'S', slug: 's', categoryId: withService } });
     await prisma.project.create({
-      data: { title: 'P', slug: 'p', summary: 'r', description: 'd', categoryId: withProject },
+      data: {
+        title: 'P',
+        slug: 'p',
+        location: 'Florencia',
+        startDate: '2026-01',
+        isOngoing: true,
+        description: 'd',
+        categoryId: withProject,
+      },
     });
     const remove = (id: number | string) =>
       request(app).delete(`/api/admin/categories/${id}`).set('Cookie', cookie);

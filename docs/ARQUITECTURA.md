@@ -117,6 +117,7 @@ Notas de diseño:
 - Los campos `Json` (`technicalSpecs`, `highlights`, `values`) se validan con Zod (`shared/`) al escribir y al leer.
 - Una categoría en uso no se puede borrar (`onDelete: Restrict`).
 - El servicio borra primero en Cloudinary y luego en BD (solo `source = CLOUDINARY`).
+- El `slug` de proyectos, categorías y servicios se genera siempre en el servicio desde el título/nombre (minúsculas, sin tildes ni `ñ`, con sufijo `-2`, `-3`… si colisiona); ninguna API lo acepta y no cambia al editar. `Project` ya no tiene `summary`, `scope` ni `executedAt`: `description` es el único texto (las respuestas traen `excerpt`, ~160 caracteres calculados de la descripción), `location` es obligatoria y el período va en `startDate` (obligatoria), `isOngoing` y `endDate` como texto `AAAA-MM`; `isOngoing` ⇒ `endDate = null`, si no `endDate ≥ startDate`. Publicar (`isPublished = true` por POST, PUT o PATCH) exige ≥ 1 `ProjectMedia` (400) y no se puede borrar el último medio de un proyecto publicado (400). `Project.sortOrder` no se usa todavía: el listado va por `id` descendente. Si se elimina la portada, pasa al primer medio restante.
 - Solo un medio por proyecto con `isCover = true` (transacción en el servicio).
 - `price` es `Decimal`; se serializa a `number`. `FIXED|FROM ⇒ price > 0`, `QUOTE ⇒ price = null`.
 - `serviceInterest` guarda el texto del servicio, no una FK.
@@ -128,7 +129,7 @@ Notas de diseño:
 - Prefijo: `/api`. JSON en todas las respuestas.
 - Éxito: `{ "data": ... }` y, en listados, `{ "data": [...], "meta": { "page", "limit", "total", "totalPages" } }`.
 - Error: `{ "error": { "code": "VALIDATION_ERROR", "message": "...", "details"?: [...] } }`.
-- Códigos: 200, 201, 204, 400 (validación), 401 (sin token / inválido), 403, 404, 409 (slug duplicado), 413 (archivo grande), 415 (tipo no permitido), 429 (rate limit), 500.
+- Códigos: 200, 201, 204, 400 (validación), 401 (sin token / inválido), 403, 404, 409 (nombre duplicado), 413 (archivo grande), 415 (tipo no permitido), 429 (rate limit), 500.
 
 ### 4.1 Públicos
 
@@ -137,8 +138,8 @@ Notas de diseño:
 | GET | `/api/health` | Estado del servicio y de la BD. |
 | GET | `/api/site-config` | Configuración pública (excluye `contactRecipientEmail`). |
 | GET | `/api/categories` | Categorías activas. |
-| GET | `/api/projects` | Proyectos publicados. Query: `category`, `featured`, `page`, `limit`. Incluye portada. |
-| GET | `/api/projects/:slug` | Detalle publicado con medios ordenados. 404 si no está publicado. |
+| GET | `/api/projects` | Proyectos publicados de categorías activas, más recientes primero. Query: `category` (slug), `featured`, `page`, `limit` (por defecto 12, máx. 50). Cada ítem trae `cover` (portada o primer medio). |
+| GET | `/api/projects/:slug` | Detalle publicado con `technicalSpecs` validada (si el JSON está dañado se entrega `[]`) y medios ordenados. 404 si no está publicado. Los medios nunca exponen `publicId`. |
 | GET | `/api/services` | Servicios activos (de categorías activas) ordenados por `category`, `sortOrder`. Query: `category` (slug), `search`. |
 | POST | `/api/contact` | Envía mensaje. Rate limit (5 / 15 min por IP) + honeypot. → 201 |
 | POST | `/api/auth/login` | `{ email, password }` → `{ data: user }` y cookie de sesión. Rate limit (10 / 15 min por IP). |
@@ -159,15 +160,16 @@ Notas de diseño:
 | PUT / DELETE | `/api/admin/categories/:id` | Editar o activar/desactivar (el `slug` no cambia); eliminar solo si no está en uso (409). |
 | PUT | `/api/admin/categories/order` | `{ "ids": [...] }` reordenar. → 204 |
 | GET | `/api/admin/dashboard` | Conteos: mensajes nuevos, proyectos publicados/borradores, servicios activos. |
-| GET | `/api/admin/projects` | Todos los proyectos. Query: `search`, `category`, `status`, `page`, `limit`. |
+| GET | `/api/admin/projects` | Todos los proyectos. Query: `search` (título), `category` (slug), `status` (`published` / `draft`), `featured`, `page`, `limit`. |
 | POST | `/api/admin/projects` | Crear proyecto. → 201 |
 | GET | `/api/admin/projects/:id` | Detalle (incluye borradores y medios). |
-| PUT | `/api/admin/projects/:id` | Actualizar proyecto. |
+| PUT | `/api/admin/projects/:id` | Actualizar proyecto (reemplaza; `isPublished` e `isFeatured` obligatorios). |
+| PATCH | `/api/admin/projects/:id` | `{ isPublished?, isFeatured? }`: acciones rápidas del listado. |
 | DELETE | `/api/admin/projects/:id` | Borra medios en Cloudinary y luego el proyecto. → 204 |
 | POST | `/api/admin/projects/:id/media` | `multipart/form-data`, campo `files` (1–10, máx. 1 video). Sube a Cloudinary y crea registros. → 201 |
-| POST | `/api/admin/projects/:id/media/external` | `{ url }` de YouTube o Vimeo. → 201 |
-| PATCH | `/api/admin/projects/:id/media/:mediaId` | `altText`, `caption`, `isCover`. |
-| PUT | `/api/admin/projects/:id/media/order` | `{ "ids": [3, 1, 2] }` → reasigna `sortOrder`. |
+| POST | `/api/admin/projects/:id/media/external` | `{ url }` de YouTube o Vimeo; se guarda la URL para incrustar (`/embed/…`, `player.vimeo.com/video/…`). → 201 |
+| PATCH | `/api/admin/projects/:id/media/:mediaId` | `altText`, `caption`, `isCover: true` (solo se puede marcar, no quitar: la portada anterior se desmarca). |
+| PUT | `/api/admin/projects/:id/media/order` | `{ "ids": [3, 1, 2] }`: deben ser todos los medios del proyecto (400 si no) → reasigna `sortOrder`. → 204 |
 | DELETE | `/api/admin/projects/:id/media/:mediaId` | Borra en Cloudinary y en BD. → 204 |
 | GET | `/api/admin/services` | Todos los servicios (activos e inactivos). Query: `category` (slug), `search`. |
 | POST | `/api/admin/services` | Crear servicio. → 201 |
@@ -204,7 +206,9 @@ Notas de diseño:
 Admin (FormData files[]) ─▶ requireAuth ─▶ multer.memoryStorage()
    ─▶ fileFilter (mimetype permitido) + limits (tamaño, nº archivos)
    ─▶ controller ─▶ mediaService.upload(projectId, files)
-        para cada archivo:
+        checkFiles (middlewares/upload.ts): tipo real por firma del archivo (no por Content-Type),
+          imágenes ≤ 10 MB, máx. 1 video → 415 / 413 / 400
+        para cada archivo (services/cloudinaryService.ts):
           cloudinary.uploader.upload_stream({ folder: "<CLOUDINARY_FOLDER>/projects/<projectId>",
                                               resource_type: "image" | "video" }) ← buffer
           → { public_id, secure_url, width, height, duration, bytes, format }
@@ -213,8 +217,9 @@ Admin (FormData files[]) ─▶ requireAuth ─▶ multer.memoryStorage()
    ─▶ 201 { data: ProjectMedia[] }
 ```
 
+- Sin credenciales de Cloudinary la API arranca, pero subir o borrar medios responde 503. Un fallo de Cloudinary responde 502.
 - Tipos permitidos: `image/jpeg`, `image/png`, `image/webp` (≤ 10 MB); `video/mp4`, `video/webm`, `video/quicktime` (≤ 50 MB). Máx. 10 archivos por petición y **1 solo video**. Los videos grandes pueden enlazarse por URL de YouTube/Vimeo (`source = EXTERNAL`), sin subirlos. Límite multer global = 50 MB; el límite por tipo se valida en `fileFilter`/servicio.
-- Errores de multer se traducen a 413/415 en el `errorHandler`.
+- Errores de multer: archivo mayor que 50 MB → 413 (`errorHandler`); tipo declarado no permitido → 415 (`fileFilter`); más de 10 archivos → 400. Las miniaturas de videos subidos se derivan de su URL (`.jpg`).
 - **Nunca** se usa `diskStorage`, ni rutas temporales, ni carpeta `uploads/`.
 - Borrado: `cloudinary.uploader.destroy(publicId, { resource_type })` antes de borrar el registro. Si Cloudinary devuelve `not found`, se continúa.
 - Entrega: el frontend construye URLs con transformaciones (`f_auto,q_auto,w_<n>`) en `utils/cloudinaryUrl.ts`; para videos se usa `thumbnailUrl` como póster.
@@ -250,6 +255,7 @@ Visitante ─▶ POST /api/contact ─▶ rateLimit ─▶ validate(contactMessa
 
 - React Router con dos layouts: `PublicLayout` (header, footer, botón WhatsApp flotante) y `AdminLayout` (sidebar), y `ProtectedRoute` para `/admin/*`.
 - Formularios con `react-hook-form` + `zodResolver` usando los esquemas de `@geocon/shared`.
+- Panel de proyectos: `/admin/proyectos` (listado con filtros y acciones rápidas), `/admin/proyectos/nuevo` y `/admin/proyectos/:id` (formulario + galería; al crear se pasa a la edición para subir medios). Código en `features/projects/`.
 - Datos remotos: cliente `fetch` tipado en `services/` + TanStack Query para caché e invalidación.
 - `features/<dominio>/` agrupa componentes, hooks y llamadas específicas de cada dominio; `pages/` solo compone.
 - Variables de entorno con prefijo `VITE_` (solo valores públicos). En desarrollo Vite hace *proxy* de `/api` → `http://localhost:4000`.
@@ -265,7 +271,7 @@ Paleta (tokens en `frontend/src/index.css`): `navy` #0E2A5C, `steel` #236FA1, `a
 
 ## 8. Variables de entorno
 
-Las plantillas vigentes son `backend/.env.example`, `backend/.env.test.example` y `frontend/.env.example`. El backend carga `.env` (o `.env.test` con `NODE_ENV=test`) y lo valida en `config/env.ts`. Cloudinary y correo son opcionales hasta que se implementen sus módulos.
+Las plantillas vigentes son `backend/.env.example`, `backend/.env.test.example` y `frontend/.env.example`. El backend carga `.env` (o `.env.test` con `NODE_ENV=test`) y lo valida en `config/env.ts`. Cloudinary es opcional para arrancar (sin él, los medios responden 503) y el correo lo es hasta que se implemente su módulo.
 
 ## 9. Pruebas
 
