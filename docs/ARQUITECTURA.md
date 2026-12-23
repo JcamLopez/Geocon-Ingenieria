@@ -149,6 +149,7 @@ Notas de diseño:
 |---|---|---|
 | GET | `/api/auth/me` | Usuario autenticado. |
 | POST | `/api/auth/logout` | Borra la cookie. → 204 |
+| PATCH | `/api/auth/me` | Editar el propio perfil (`name`, `email`, `currentPassword`). Cambiar el correo exige `currentPassword` (400 si falta o es incorrecta; 409 si el correo ya existe). La sesión no se reemite: el JWT solo lleva `sub` y `pca`. Devuelve el usuario. |
 | PUT | `/api/auth/password` | Cambiar la contraseña propia (`currentPassword`, `newPassword`). |
 | GET | `/api/admin/users` | Lista de usuarios. |
 | POST | `/api/admin/users` | Crear usuario `ADMIN` (nunca `SUPER_ADMIN`). → 201 |
