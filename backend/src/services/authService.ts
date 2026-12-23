@@ -1,4 +1,4 @@
-import type { ChangePasswordInput, LoginInput } from '@geocon/shared';
+import type { ChangePasswordInput, LoginInput, UpdateProfileInput } from '@geocon/shared';
 import jwt, { type SignOptions } from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { prisma } from '../config/prisma.js';
@@ -55,6 +55,27 @@ export async function login({ email, password }: LoginInput) {
 
 export function getProfile(id: number) {
   return prisma.user.findUniqueOrThrow({ where: { id }, select: userSelect });
+}
+
+/** Cambiar el correo (usuario de acceso) exige la contraseña actual. El correo duplicado → 409 (P2002). */
+export async function updateProfile(
+  id: number,
+  { name, email, currentPassword }: UpdateProfileInput,
+) {
+  const user = await prisma.user.findUniqueOrThrow({ where: { id } });
+  if (email !== user.email) {
+    if (!currentPassword) {
+      throw new AppError(
+        400,
+        'PASSWORD_REQUIRED',
+        'Ingresa tu contraseña actual para cambiar el correo',
+      );
+    }
+    if (!(await verifyPassword(currentPassword, user.passwordHash))) {
+      throw new AppError(400, 'INVALID_PASSWORD', 'La contraseña actual no es correcta');
+    }
+  }
+  return prisma.user.update({ where: { id }, data: { name, email }, select: userSelect });
 }
 
 /** Devuelve una sesión nueva: las anteriores dejan de ser válidas. */

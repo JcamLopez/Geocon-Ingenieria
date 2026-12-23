@@ -110,7 +110,7 @@ Todas las pantallas, salvo el login, requieren sesión válida (cookie `httpOnly
 - Crear, editar, ordenar y desactivar. Las usan proyectos y servicios; no se puede borrar una en uso.
 
 ### 4.8 Usuarios (`/admin/usuarios`)
-- Crear usuarios `ADMIN`. Desactivar y restablecer contraseña (solo `SUPER_ADMIN`). Cambiar la contraseña propia.
+- Crear usuarios `ADMIN`. Desactivar y restablecer contraseña (solo `SUPER_ADMIN`). Cambiar la contraseña propia y editar el propio nombre y correo (el correo exige la contraseña actual).
 
 ## 5. Mapa de pantallas
 

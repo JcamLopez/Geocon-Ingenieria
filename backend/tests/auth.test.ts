@@ -93,6 +93,34 @@ describe('autenticación', () => {
     expect((await request(app).get('/api/auth/me').set('Cookie', newCookie)).status).toBe(200);
   });
 
+  it('edita el perfil propio; cambiar el correo exige la contraseña actual', async () => {
+    const user = await createUser('perfil@example.com');
+    await createUser('ocupado@example.com');
+    const cookie = sessionCookie(user);
+    const patch = (body: object) =>
+      request(app).patch('/api/auth/me').set('Cookie', cookie).send(body);
+
+    const renamed = await patch({ name: 'Nuevo Nombre', email: 'PERFIL@example.com' });
+    expect(renamed.status).toBe(200);
+    expect(renamed.body.data).toMatchObject({ name: 'Nuevo Nombre', email: 'perfil@example.com' });
+    expect(renamed.body.data).not.toHaveProperty('passwordHash');
+
+    const base = { name: 'Nuevo Nombre', email: 'nuevo@example.com' };
+    expect((await patch(base)).status).toBe(400);
+    expect((await patch({ ...base, currentPassword: 'equivocada' })).status).toBe(400);
+    expect(
+      (await patch({ ...base, email: 'ocupado@example.com', currentPassword: PASSWORD })).status,
+    ).toBe(409);
+
+    const changed = await patch({ ...base, currentPassword: PASSWORD });
+    expect(changed.status).toBe(200);
+    expect(changed.body.data.email).toBe('nuevo@example.com');
+    expect((await request(app).get('/api/auth/me').set('Cookie', cookie)).body.data.email).toBe(
+      'nuevo@example.com',
+    );
+    expect((await request(app).patch('/api/auth/me').send(base)).status).toBe(401);
+  });
+
   // Debe ir al final: agota el límite de intentos de este archivo.
   it('limita los intentos de login', async () => {
     let status = 0;
