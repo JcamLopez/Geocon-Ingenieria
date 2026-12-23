@@ -1,15 +1,7 @@
 import { z } from 'zod';
+import { optionalText } from './common.js';
 
 export const priceTypeSchema = z.enum(['FIXED', 'FROM', 'QUOTE']);
-
-/** Texto opcional: vacío u omitido se guarda como null. */
-const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max, `Máximo ${max} caracteres`)
-    .nullish()
-    .transform((value) => value || null);
 
 const serviceFields = z.object({
   name: z.string().trim().min(1, 'Ingresa el nombre').max(200),

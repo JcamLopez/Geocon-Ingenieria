@@ -47,8 +47,8 @@
 - Solo se muestran proyectos con `isPublished = true`.
 
 ### 3.3 Detalle de proyecto (`/proyectos/:slug`)
-- **Ficha técnica**: cliente, ubicación, fecha de ejecución, categoría, alcance, y una lista flexible de pares *etiqueta / valor* (p. ej. "Número de sondeos: 12", "Profundidad máxima: 15 m", "Ensayos: granulometría, límites de Atterberg, CBR").
-- **Descripción** del proyecto.
+- **Ficha técnica**: cliente, ubicación, período de ejecución ("Mar 2025 – Jun 2025" o "Mar 2025 – En ejecución"), categoría, y una lista flexible de pares *etiqueta / valor* (p. ej. "Número de sondeos: 12", "Profundidad máxima: 15 m", "Ensayos: granulometría, límites de Atterberg, CBR").
+- **Descripción** del proyecto. En listados y SEO se usa un extracto automático de la descripción.
 - **Galería** de fotos y videos (Cloudinary) con visor ampliado (lightbox), navegación con teclado y textos alternativos.
 - Enlace a proyectos relacionados de la misma categoría (opcional si el tiempo lo permite; ver §7).
 
@@ -83,12 +83,13 @@ Todas las pantallas, salvo el login, requieren sesión válida (cookie `httpOnly
 
 ### 4.3 Proyectos (`/admin/proyectos`)
 - Tabla con búsqueda por título, filtro por categoría y estado (publicado/borrador), indicador "destacado".
-- **Crear / editar** (`/admin/proyectos/nuevo`, `/admin/proyectos/:id`): título, slug (autogenerado y editable), categoría, resumen, descripción, cliente, ubicación, fecha de ejecución, alcance, ficha técnica (filas etiqueta/valor añadibles y reordenables), publicado, destacado, orden.
+- **Crear / editar** (`/admin/proyectos/nuevo`, `/admin/proyectos/:id`): título, categoría, descripción (obligatoria), ubicación (obligatoria), cliente (opcional), fecha de inicio (mes y año, obligatoria), casilla "En ejecución" y fecha de fin (mes y año; obligatoria y no anterior al inicio salvo que esté en ejecución, en cuyo caso se oculta y se guarda vacía), ficha técnica opcional (0 o más filas etiqueta/valor añadibles y reordenables), publicado, destacado. El slug nunca se muestra: se genera solo al crear (también en categorías y servicios) y no cambia al editar.
+- **Publicar exige al menos una foto o video**: un borrador puede guardarse sin medios, pero publicar (formulario o acción rápida) responde 400 "Agrega al menos una foto o video antes de publicar". Un proyecto publicado no puede perder su último medio: hay que pasarlo a borrador o subir otro antes. El listado va del más reciente al más antiguo (el orden manual queda fuera del MVP).
 - **Gestión de medios** dentro de la edición del proyecto:
-  - Subir varias fotos/videos a la vez (arrastrar y soltar), con barra de progreso.
+  - Subir varias fotos o un video a la vez con el selector de archivos, con indicador de carga (sin arrastrar y soltar ni barra de progreso).
   - Tipos permitidos: JPG, PNG, WebP (≤ 10 MB) y MP4, WebM, MOV (≤ 50 MB). Máximo 10 archivos y 1 video por envío.
   - Agregar videos por URL de YouTube o Vimeo.
-  - Editar texto alternativo y leyenda, marcar portada, reordenar, eliminar (también se borra en Cloudinary).
+  - Editar el texto alternativo (la leyenda solo existe en la API), marcar portada, reordenar, eliminar (también se borra en Cloudinary).
 - Eliminar proyecto con confirmación (borra sus medios en Cloudinary).
 
 ### 4.4 Servicios y precios (`/admin/servicios`)
@@ -147,7 +148,7 @@ Todas las pantallas, salvo el login, requieren sesión válida (cookie `httpOnly
 - [x] RF-08 Login, `me`, logout y cambio de contraseña.
 - [x] RF-09 Gestión de usuarios según rol.
 - [x] RF-10 CRUD de categorías.
-- [ ] RF-11 CRUD de proyectos y medios.
+- [x] RF-11 CRUD de proyectos y medios.
 - [x] RF-12 CRUD de servicios.
 - [ ] RF-13 Configuración del sitio.
 - [ ] RF-14 Buzón de mensajes y escritorio.
@@ -159,7 +160,7 @@ Todas las pantallas, salvo el login, requieren sesión válida (cookie `httpOnly
 - [ ] RNF-04 Open Graph general, `robots.txt`, `sitemap.xml` y JSON-LD `LocalBusiness`.
 - [ ] RNF-05 Accesibilidad: contraste AA y navegación con teclado.
 - [ ] RNF-06 Seguridad: cookie `httpOnly`, bcrypt, Helmet, CORS estricto, rate limiting, validación Zod.
-- [ ] RNF-07 Sin archivos en disco; imágenes ≤ 10 MB, videos ≤ 50 MB, 1 video por petición.
+- [x] RNF-07 Sin archivos en disco; imágenes ≤ 10 MB, videos ≤ 50 MB, 1 video por petición.
 - [ ] RNF-08 Interfaz en español (es-CO), código en inglés.
 - [ ] RNF-09 TypeScript estricto, ESLint, Prettier y pruebas Vitest.
 

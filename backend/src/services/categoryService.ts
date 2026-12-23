@@ -26,6 +26,14 @@ function toAdminCategory({
   return { ...category, serviceCount: _count.services, projectCount: _count.projects };
 }
 
+export async function assertCategoryExists(id: number) {
+  if (!(await prisma.category.findUnique({ where: { id }, select: { id: true } }))) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Datos inválidos', [
+      { path: 'categoryId', message: 'La categoría no existe' },
+    ]);
+  }
+}
+
 export function listActiveCategories() {
   return prisma.category.findMany({ where: { isActive: true }, select, orderBy });
 }

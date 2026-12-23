@@ -25,3 +25,12 @@ export const orderSchema = z.object({
     .max(500)
     .refine((ids) => new Set(ids).size === ids.length, 'Hay elementos repetidos'),
 });
+
+/** Texto opcional: vacío u omitido se guarda como null. */
+export const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Máximo ${max} caracteres`)
+    .nullish()
+    .transform((value) => value || null);

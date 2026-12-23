@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 const links = [
   { to: '/admin', label: 'Inicio' },
   { to: '/admin/categorias', label: 'Categorías' },
+  { to: '/admin/proyectos', label: 'Proyectos' },
   { to: '/admin/servicios', label: 'Servicios' },
   { to: '/admin/usuarios', label: 'Usuarios' },
 ];
@@ -28,7 +29,7 @@ export function AdminLayout() {
               <NavLink
                 key={to}
                 to={to}
-                end
+                end={to === '/admin'}
                 className={({ isActive }) =>
                   `rounded-lg px-3 py-2 font-semibold ${isActive ? 'bg-navy text-white' : 'text-navy'}`
                 }
