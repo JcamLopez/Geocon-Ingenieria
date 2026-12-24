@@ -3,28 +3,29 @@ import { NavLink, Outlet } from 'react-router';
 import { Logo } from '../components/Logo';
 import { secondaryButton } from '../components/styles';
 import { useAuth } from '../context/AuthContext';
+import { useDashboard } from '../features/dashboard/api';
 
 const links = [
   { to: '/admin', label: 'Inicio' },
   { to: '/admin/categorias', label: 'Categorías' },
   { to: '/admin/proyectos', label: 'Proyectos' },
   { to: '/admin/servicios', label: 'Servicios' },
+  { to: '/admin/mensajes', label: 'Mensajes' },
+  { to: '/admin/configuracion', label: 'Configuración' },
   { to: '/admin/usuarios', label: 'Usuarios' },
 ];
 
 export function AdminLayout() {
   const { logout } = useAuth();
   const { mutate, isPending, error } = useMutation({ mutationFn: logout });
+  const unread = useDashboard().data?.newMessages ?? 0;
 
   return (
     <>
       <header className="border-b border-metal bg-white">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
           <Logo className="h-12 w-auto" />
-          <nav
-            aria-label="Panel"
-            className="order-last flex w-full gap-1 overflow-x-auto sm:order-none sm:w-auto"
-          >
+          <nav aria-label="Panel" className="order-last flex w-full gap-1 overflow-x-auto">
             {links.map(({ to, label }) => (
               <NavLink
                 key={to}
@@ -35,6 +36,12 @@ export function AdminLayout() {
                 }
               >
                 {label}
+                {to === '/admin/mensajes' && unread > 0 && (
+                  <span className="ml-1 rounded-full bg-accent px-2 text-sm text-ink">
+                    {unread}
+                    <span className="sr-only"> sin leer</span>
+                  </span>
+                )}
               </NavLink>
             ))}
           </nav>
