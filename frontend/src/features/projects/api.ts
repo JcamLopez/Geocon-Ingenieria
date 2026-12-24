@@ -9,16 +9,38 @@ import type {
   ProjectUpdateInput,
 } from '@geocon/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, apiPage } from '../../services/api';
+import { api, ApiError, apiPage } from '../../services/api';
 
 const URL = '/admin/projects';
 
-export function useProjects(filter: Partial<ProjectFilter>) {
-  const query = new URLSearchParams(
+function toQuery(filter: Partial<ProjectFilter>) {
+  return new URLSearchParams(
     Object.entries(filter)
       .filter(([, value]) => value !== undefined && value !== '')
       .map(([key, value]) => [key, String(value)]),
   ).toString();
+}
+
+export function usePublicProjects(filter: Partial<ProjectFilter>) {
+  const query = toQuery(filter);
+  return useQuery({
+    queryKey: ['projects', query],
+    queryFn: () => apiPage<ProjectListItem>(`/projects?${query}`),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function usePublicProject(slug: string) {
+  return useQuery({
+    queryKey: ['project', slug],
+    queryFn: () => api<Project>(`/projects/${encodeURIComponent(slug)}`),
+    // Un 404 es definitivo: se muestra de inmediato.
+    retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2,
+  });
+}
+
+export function useProjects(filter: Partial<ProjectFilter>) {
+  const query = toQuery(filter);
   return useQuery({
     queryKey: ['admin', 'projects', query],
     queryFn: () => apiPage<ProjectListItem>(`${URL}?${query}`),

@@ -1,8 +1,12 @@
-import type { AdminCategory, CategoryUpdateInput } from '@geocon/shared';
+import type { AdminCategory, Category, CategoryUpdateInput } from '@geocon/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
 
 const URL = '/admin/categories';
+
+export function usePublicCategories() {
+  return useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') });
+}
 
 export function useCategories() {
   return useQuery({

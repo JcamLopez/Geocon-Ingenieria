@@ -138,7 +138,7 @@ Notas de diseño:
 | GET | `/api/health` | Estado del servicio y de la BD. |
 | GET | `/api/site-config` | Configuración pública (excluye `contactRecipientEmail`). |
 | GET | `/api/categories` | Categorías activas. |
-| GET | `/api/projects` | Proyectos publicados de categorías activas, más recientes primero. Query: `category` (slug), `featured`, `page`, `limit` (por defecto 12, máx. 50). Cada ítem trae `cover` (portada o primer medio). |
+| GET | `/api/projects` | Proyectos publicados de categorías activas, más recientes primero. Query: `category` (slug), `featured`, `search` (título), `page`, `limit` (por defecto 12, máx. 50). Cada ítem trae `cover` (portada o primer medio). |
 | GET | `/api/projects/:slug` | Detalle publicado con `technicalSpecs` validada (si el JSON está dañado se entrega `[]`) y medios ordenados. 404 si no está publicado. Los medios nunca exponen `publicId`. |
 | GET | `/api/services` | Servicios activos (de categorías activas) ordenados por `category`, `sortOrder`. Query: `category` (slug), `search`. |
 | POST | `/api/contact` | Envía mensaje. Rate limit (5 / 15 min por IP) + honeypot. → 201 |
@@ -262,11 +262,11 @@ Visitante ─▶ POST /api/contact ─▶ rateLimit ─▶ validate(contactMessa
 - Variables de entorno con prefijo `VITE_` (solo valores públicos). En desarrollo Vite hace *proxy* de `/api` → `http://localhost:4000`.
 
 ### 7.1 Identidad visual
-Paleta (tokens en `frontend/src/index.css`): `navy` #0E2A5C, `steel` #236FA1, `accent` #F5820D, `surface` #F8FAFC, `metal` #94A3B8, `ink` #0F172A y blanco. Sobre el acento se usa texto `ink` (el blanco no alcanza contraste AA) y `metal` no se usa para texto.
+Tipografía Archivo (Google Fonts, enlazada en `index.html`). Paleta (tokens en `frontend/src/index.css`): `navy` #0E2A5C, `steel` #236FA1, `accent` #F5820D, `surface` #F8FAFC, `metal` #94A3B8, `ink` #0F172A y blanco. Sobre el acento se usa texto `ink` (el blanco no alcanza contraste AA) y `metal` no se usa para texto.
 
 ### 7.2 SEO técnico
 - `<title>` y `<meta name="description">` por página y proyecto (`hooks/usePageMeta`).
-- Open Graph **general** y JSON-LD `LocalBusiness` en `index.html`. El Open Graph por proyecto queda fuera del MVP: los rastreadores de WhatsApp/Facebook no ejecutan JavaScript.
+- Open Graph **general** y JSON-LD `LocalBusiness` en `index.html`; `usePageMeta` actualiza además `og:title` y `og:description` en el navegador. El Open Graph por proyecto queda fuera del MVP: los rastreadores de WhatsApp/Facebook no ejecutan JavaScript.
 - URLs con `slug`, HTML semántico y `alt` en todas las imágenes.
 - `public/robots.txt` excluye `/admin`. `sitemap.xml` lo generará el backend a partir de los proyectos publicados (junto con el módulo de proyectos), cuando haya dominio.
 

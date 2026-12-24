@@ -41,7 +41,7 @@
 - **Pie de página** común: datos de contacto, redes sociales, horario.
 
 ### 3.2 Portafolio de proyectos (`/proyectos`)
-- Listado en tarjetas (portada, título, categoría, ubicación, año).
+- Listado en tarjetas (portada, título, categoría, ubicación, período y extracto), con búsqueda por título.
 - **Filtro por categoría** (chips o pestañas) reflejado en la URL (`/proyectos?categoria=ensayos-en-suelos`) para poder compartir el enlace.
 - Paginación o "cargar más" (12 por página).
 - Solo se muestran proyectos con `isPublished = true`.
@@ -138,13 +138,13 @@ Todas las pantallas, salvo el login, requieren sesión válida (cookie `httpOnly
 ## 6. Checklist de requisitos
 
 ### Funcionales
-- [ ] RF-01 Inicio con hero, propuesta de valor, respaldo técnico y destacados.
-- [ ] RF-02 Quiénes somos, misión, visión y valores.
-- [ ] RF-03 Portafolio con filtro por categoría y paginación.
-- [ ] RF-04 Detalle de proyecto con ficha técnica y galería (fotos, videos y URL externa).
-- [ ] RF-05 Servicios y precios agrupados por categoría.
-- [ ] RF-06 Formulario de contacto: guarda en MySQL y envía correo (Resend o SMTP). *Backend listo (`POST /api/contact`); falta el formulario público en `/contacto`.*
-- [ ] RF-07 WhatsApp y redes sociales.
+- [x] RF-01 Inicio con hero, propuesta de valor, respaldo técnico y destacados.
+- [x] RF-02 Quiénes somos, misión, visión y valores.
+- [x] RF-03 Portafolio con filtro por categoría y paginación.
+- [x] RF-04 Detalle de proyecto con ficha técnica y galería (fotos, videos y URL externa).
+- [x] RF-05 Servicios y precios agrupados por categoría.
+- [x] RF-06 Formulario de contacto: guarda en MySQL y envía correo (Resend o SMTP).
+- [x] RF-07 WhatsApp y redes sociales.
 - [x] RF-08 Login, `me`, logout y cambio de contraseña.
 - [x] RF-09 Gestión de usuarios según rol.
 - [x] RF-10 CRUD de categorías.
@@ -154,9 +154,9 @@ Todas las pantallas, salvo el login, requieren sesión válida (cookie `httpOnly
 - [x] RF-14 Buzón de mensajes y escritorio.
 
 ### No funcionales
-- [ ] RNF-01 Mobile-first (≥ 360 px), tablet y escritorio.
+- [x] RNF-01 Mobile-first (≥ 360 px), tablet y escritorio.
 - [ ] RNF-02 Imágenes con `f_auto,q_auto`, carga diferida y Lighthouse móvil ≥ 85.
-- [ ] RNF-03 SEO: título y descripción por página, slugs, HTML semántico, `alt`.
+- [x] RNF-03 SEO: título y descripción por página, slugs, HTML semántico, `alt`.
 - [ ] RNF-04 Open Graph general, `robots.txt`, `sitemap.xml` y JSON-LD `LocalBusiness`.
 - [ ] RNF-05 Accesibilidad: contraste AA y navegación con teclado.
 - [ ] RNF-06 Seguridad: cookie `httpOnly`, bcrypt, Helmet, CORS estricto, rate limiting, validación Zod.

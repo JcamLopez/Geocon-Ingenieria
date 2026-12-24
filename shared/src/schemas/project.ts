@@ -82,10 +82,11 @@ export const projectFilterSchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(12),
 });
 
-/** La web pública solo filtra por categoría y destacados. */
+/** La web pública no filtra por estado: solo ve publicados. */
 export const publicProjectFilterSchema = projectFilterSchema.pick({
   category: true,
   featured: true,
+  search: true,
   page: true,
   limit: true,
 });
