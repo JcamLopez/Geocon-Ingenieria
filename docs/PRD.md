@@ -79,7 +79,7 @@ Todas las pantallas, salvo el login, requieren sesión válida (cookie `httpOnly
 - Límite de intentos por IP.
 
 ### 4.2 Escritorio (`/admin`)
-- Resumen: mensajes nuevos sin leer, número de proyectos publicados/borradores, número de servicios activos. Accesos rápidos.
+- Resumen: mensajes nuevos sin leer, número de proyectos publicados/borradores, número de servicios activos y de categorías. Accesos rápidos.
 
 ### 4.3 Proyectos (`/admin/proyectos`)
 - Tabla con búsqueda por título, filtro por categoría y estado (publicado/borrador), indicador "destacado".
@@ -103,7 +103,7 @@ Todas las pantallas, salvo el login, requieren sesión válida (cookie `httpOnly
 - **Textos institucionales**: título y subtítulo del hero, propuesta de valor, quiénes somos, misión, visión, valores, lista de respaldo técnico (cifras/credenciales), nota legal de precios.
 
 ### 4.6 Buzón de mensajes (`/admin/mensajes`)
-- Lista paginada (más recientes primero) con filtro por estado: `NEW`, `READ`, `ARCHIVED`; búsqueda por nombre/correo.
+- Lista paginada (más recientes primero) con filtro por estado: Todos (bandeja: `NEW` + `READ`), Sin leer, Leídos y Archivados; búsqueda por nombre/correo.
 - Indicador de si el correo de notificación se envió o falló.
 - Detalle del mensaje (al abrirlo pasa a `READ`), acciones: marcar como no leído, archivar, eliminar, responder (abre `mailto:` / WhatsApp).
 
@@ -143,15 +143,15 @@ Todas las pantallas, salvo el login, requieren sesión válida (cookie `httpOnly
 - [ ] RF-03 Portafolio con filtro por categoría y paginación.
 - [ ] RF-04 Detalle de proyecto con ficha técnica y galería (fotos, videos y URL externa).
 - [ ] RF-05 Servicios y precios agrupados por categoría.
-- [ ] RF-06 Formulario de contacto: guarda en MySQL y envía correo (Resend o SMTP).
+- [ ] RF-06 Formulario de contacto: guarda en MySQL y envía correo (Resend o SMTP). *Backend listo (`POST /api/contact`); falta el formulario público en `/contacto`.*
 - [ ] RF-07 WhatsApp y redes sociales.
 - [x] RF-08 Login, `me`, logout y cambio de contraseña.
 - [x] RF-09 Gestión de usuarios según rol.
 - [x] RF-10 CRUD de categorías.
 - [x] RF-11 CRUD de proyectos y medios.
 - [x] RF-12 CRUD de servicios.
-- [ ] RF-13 Configuración del sitio.
-- [ ] RF-14 Buzón de mensajes y escritorio.
+- [x] RF-13 Configuración del sitio.
+- [x] RF-14 Buzón de mensajes y escritorio.
 
 ### No funcionales
 - [ ] RNF-01 Mobile-first (≥ 360 px), tablet y escritorio.

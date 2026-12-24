@@ -37,7 +37,7 @@
 │   └── commands/               # comandos personalizados de Claude Code
 ├── shared/
 │   ├── src/
-│   │   ├── schemas/            # esquemas Zod por dominio (common, siteConfig y, a medida que se implementen, auth, user, category, project, media, service, contact)
+│   │   ├── schemas/            # esquemas Zod por dominio (common, siteConfig, auth, user, category, project, media, service, contact)
 │   │   ├── types/              # tipos derivados (z.infer) y DTOs de respuesta
 │   │   └── index.ts            # barrel de exportación
 │   ├── package.json            # "@geocon/shared"
@@ -47,7 +47,7 @@
 │   │   ├── schema.prisma
 │   │   └── seed.ts
 │   ├── src/
-│   │   ├── config/             # env (validado con Zod), prisma client, cloudinary, mailer
+│   │   ├── config/             # env (validado con Zod), prisma client
 │   │   ├── controllers/        # traducen HTTP ⇄ servicios; sin lógica de negocio
 │   │   ├── errors/             # AppError, NotFoundError, etc.
 │   │   ├── middlewares/        # auth, validate(schema), upload (multer), rateLimit, errorHandler
@@ -159,7 +159,7 @@ Notas de diseño:
 | GET / POST | `/api/admin/categories` | Listar y crear categorías. |
 | PUT / DELETE | `/api/admin/categories/:id` | Editar o activar/desactivar (el `slug` no cambia); eliminar solo si no está en uso (409). |
 | PUT | `/api/admin/categories/order` | `{ "ids": [...] }` reordenar. → 204 |
-| GET | `/api/admin/dashboard` | Conteos: mensajes nuevos, proyectos publicados/borradores, servicios activos. |
+| GET | `/api/admin/dashboard` | Conteos: mensajes nuevos, proyectos, servicios y categorías: `newMessages`, `publishedProjects`, `draftProjects`, `activeServices`, `categories`. |
 | GET | `/api/admin/projects` | Todos los proyectos. Query: `search` (título), `category` (slug), `status` (`published` / `draft`), `featured`, `page`, `limit`. |
 | POST | `/api/admin/projects` | Crear proyecto. → 201 |
 | GET | `/api/admin/projects/:id` | Detalle (incluye borradores y medios). |
@@ -178,9 +178,9 @@ Notas de diseño:
 | DELETE | `/api/admin/services/:id` | Eliminar. → 204 |
 | GET | `/api/admin/site-config` | Configuración completa. |
 | PUT | `/api/admin/site-config` | Actualizar configuración. |
-| GET | `/api/admin/messages` | Query: `status`, `search`, `page`, `limit`. |
+| GET | `/api/admin/messages` | Query: `status`, `search` (nombre o correo), `page`, `limit` (por defecto 20, máx. 50). Sin `status` devuelve la bandeja (`NEW` y `READ`, sin archivados). No expone IP ni navegador. |
 | GET | `/api/admin/messages/:id` | Detalle; si estaba `NEW` pasa a `READ` y fija `readAt`. |
-| PATCH | `/api/admin/messages/:id` | `{ status }`. |
+| PATCH | `/api/admin/messages/:id` | `{ status }`. `NEW` borra `readAt`. |
 | DELETE | `/api/admin/messages/:id` | Eliminar. → 204 |
 
 > Las rutas estáticas (`/order`, `/categories`) se registran **antes** que las dinámicas (`/:id`, `/:slug`).
@@ -238,9 +238,10 @@ Visitante ─▶ POST /api/contact ─▶ rateLimit ─▶ validate(contactMessa
    ─▶ 201 { data: { id } }    (el visitante recibe éxito si el paso 1 funcionó)
 ```
 
-- `mailService` expone una interfaz única con dos proveedores seleccionables por `MAIL_PROVIDER=resend|smtp` (Resend SDK o Nodemailer SMTP).
+- `services/mailService.ts` usa Resend si existe `RESEND_API_KEY`; si no, Nodemailer si existe `SMTP_HOST`; si no, registra un aviso y el mensaje queda con `emailError = "Correo no configurado"`.
 - El correo a la empresa usa `replyTo` = email del visitante, asunto `Nuevo mensaje web: <asunto|nombre>` y cuerpo HTML + texto plano con todos los campos. Todo valor del usuario se **escapa** antes de insertarlo en HTML.
-- En `NODE_ENV=test` se usa un proveedor *mock* que no envía nada.
+- En `NODE_ENV=test` las pruebas simulan el envío con `vi.mock`.
+- El honeypot es el campo `website`; `acceptsDataPolicy` debe ser `true` y no se almacena.
 
 ## 6. Capas del backend y convenciones
 
@@ -271,7 +272,7 @@ Paleta (tokens en `frontend/src/index.css`): `navy` #0E2A5C, `steel` #236FA1, `a
 
 ## 8. Variables de entorno
 
-Las plantillas vigentes son `backend/.env.example`, `backend/.env.test.example` y `frontend/.env.example`. El backend carga `.env` (o `.env.test` con `NODE_ENV=test`) y lo valida en `config/env.ts`. Cloudinary es opcional para arrancar (sin él, los medios responden 503) y el correo lo es hasta que se implemente su módulo.
+Las plantillas vigentes son `backend/.env.example`, `backend/.env.test.example` y `frontend/.env.example`. El backend carga `.env` (o `.env.test` con `NODE_ENV=test`) y lo valida en `config/env.ts`. Cloudinary es opcional para arrancar (sin él, los medios responden 503) y el correo también (sin él, los mensajes solo se guardan).
 
 ## 9. Pruebas
 
