@@ -4,6 +4,10 @@ import { api } from '../../services/api';
 
 const URL = '/admin/services';
 
+export function usePublicServices() {
+  return useQuery({ queryKey: ['services'], queryFn: () => api<Service[]>('/services') });
+}
+
 export function useServices(filter: ServiceFilter) {
   const query = new URLSearchParams(
     Object.entries(filter).filter((entry): entry is [string, string] => Boolean(entry[1])),

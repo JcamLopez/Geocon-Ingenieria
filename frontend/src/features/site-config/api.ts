@@ -1,9 +1,16 @@
-import type { SiteConfig, SiteConfigInput } from '@geocon/shared';
+import type { PublicSiteConfig, SiteConfig, SiteConfigInput } from '@geocon/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
 
 const URL = '/admin/site-config';
 const KEY = ['admin', 'site-config'];
+
+export function usePublicSiteConfig() {
+  return useQuery({
+    queryKey: ['site-config'],
+    queryFn: () => api<PublicSiteConfig>('/site-config'),
+  });
+}
 
 export function useSiteConfig() {
   return useQuery({ queryKey: KEY, queryFn: () => api<SiteConfig>(URL) });

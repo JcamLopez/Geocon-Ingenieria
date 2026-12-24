@@ -374,11 +374,10 @@ describe('proyectos — sitio público', () => {
     expect(res.body.meta.total).toBe(1);
   });
 
-  it('ignora filtros de administración como status y search', async () => {
+  it('ignora el filtro de administración status', async () => {
     await createPublished({ title: 'Publicado' });
     await create({ title: 'Borrador' });
     expect(titles(await request(app).get('/api/projects?status=draft'))).toEqual(['Publicado']);
-    expect(titles(await request(app).get('/api/projects?search=zzz'))).toEqual(['Publicado']);
   });
 
   it('filtra por categoría y destacados y pagina', async () => {
@@ -391,6 +390,16 @@ describe('proyectos — sitio público', () => {
     const page = await request(app).get('/api/projects?limit=2');
     expect(titles(page)).toEqual(['C', 'B']);
     expect(page.body.meta).toMatchObject({ total: 3, totalPages: 2 });
+  });
+
+  it('busca por título sin mostrar borradores', async () => {
+    await createPublished({ title: 'Puente Orteguaza' });
+    await createPublished({ title: 'Vía Morelia' });
+    await create({ title: 'Puente en borrador' });
+
+    expect(titles(await request(app).get('/api/projects?search=puente'))).toEqual([
+      'Puente Orteguaza',
+    ]);
   });
 
   it('el listado trae la portada y no expone publicId', async () => {
