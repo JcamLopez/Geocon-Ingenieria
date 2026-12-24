@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import type { ErrorRequestHandler } from 'express';
+import multer from 'multer';
 import { AppError } from '../errors/AppError.js';
 
 const prismaErrors: Record<string, AppError> = {
@@ -16,6 +17,17 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   if (known instanceof AppError) {
     const { status, code, message, details } = known;
     res.status(status).json({ error: { code, message, details } });
+    return;
+  }
+
+  if (error instanceof multer.MulterError) {
+    const tooLarge = error.code === 'LIMIT_FILE_SIZE';
+    res.status(tooLarge ? 413 : 400).json({
+      error: {
+        code: tooLarge ? 'FILE_TOO_LARGE' : 'VALIDATION_ERROR',
+        message: tooLarge ? 'El archivo supera el tamaño permitido' : 'Archivos inválidos',
+      },
+    });
     return;
   }
 

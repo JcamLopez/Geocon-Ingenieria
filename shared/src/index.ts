@@ -1,7 +1,18 @@
 export * from './schemas/auth.js';
+export * from './schemas/category.js';
 export * from './schemas/common.js';
+export * from './schemas/contact.js';
+export * from './schemas/media.js';
+export * from './schemas/project.js';
+export * from './schemas/service.js';
 export * from './schemas/siteConfig.js';
 export * from './schemas/user.js';
 export type * from './types/auth.js';
+export type * from './types/category.js';
+export type * from './types/contact.js';
+export type * from './types/dashboard.js';
+export type * from './types/media.js';
+export type * from './types/project.js';
+export type * from './types/service.js';
 export type * from './types/siteConfig.js';
 export type * from './types/user.js';

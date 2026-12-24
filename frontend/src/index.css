@@ -7,8 +7,61 @@
   --color-surface: #f8fafc;
   --color-metal: #94a3b8;
   --color-ink: #0f172a;
+  --font-sans: 'Archivo', ui-sans-serif, system-ui, sans-serif;
+  --animate-settle: settle 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes settle {
+    from {
+      opacity: 0;
+      transform: translateY(-1.25rem);
+    }
+  }
 }
 
 body {
   @apply bg-surface text-ink antialiased;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Títulos anchos, como las letras del logo. */
+@utility display {
+  font-stretch: 120%;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+@utility wrap-page {
+  margin-inline: auto;
+  max-width: 72rem;
+  padding-inline: 1.25rem;
+}
+
+/* Tramas de perfil estratigráfico: relleno, arcilla, arena y grava. */
+@utility stratum-fill {
+  background: #f8fafc;
+}
+@utility stratum-clay {
+  background: repeating-linear-gradient(135deg, #cbdcec 0 2px, #e6eef7 2px 9px);
+}
+@utility stratum-sand {
+  background: radial-gradient(#236fa1 1.2px, transparent 1.6px) 0 0 / 10px 10px #dbe8f3;
+}
+@utility stratum-gravel {
+  background: radial-gradient(circle, transparent 3px, #7f9ab8 3.5px, transparent 4.5px) 0 0 / 17px
+    15px #c3d3e4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
 }

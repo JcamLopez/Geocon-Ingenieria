@@ -41,14 +41,14 @@
 - **Pie de página** común: datos de contacto, redes sociales, horario.
 
 ### 3.2 Portafolio de proyectos (`/proyectos`)
-- Listado en tarjetas (portada, título, categoría, ubicación, año).
+- Listado en tarjetas (portada, título, categoría, ubicación, período y extracto), con búsqueda por título.
 - **Filtro por categoría** (chips o pestañas) reflejado en la URL (`/proyectos?categoria=ensayos-en-suelos`) para poder compartir el enlace.
 - Paginación o "cargar más" (12 por página).
 - Solo se muestran proyectos con `isPublished = true`.
 
 ### 3.3 Detalle de proyecto (`/proyectos/:slug`)
-- **Ficha técnica**: cliente, ubicación, fecha de ejecución, categoría, alcance, y una lista flexible de pares *etiqueta / valor* (p. ej. "Número de sondeos: 12", "Profundidad máxima: 15 m", "Ensayos: granulometría, límites de Atterberg, CBR").
-- **Descripción** del proyecto.
+- **Ficha técnica**: cliente, ubicación, período de ejecución ("Mar 2025 – Jun 2025" o "Mar 2025 – En ejecución"), categoría, y una lista flexible de pares *etiqueta / valor* (p. ej. "Número de sondeos: 12", "Profundidad máxima: 15 m", "Ensayos: granulometría, límites de Atterberg, CBR").
+- **Descripción** del proyecto. En listados y SEO se usa un extracto automático de la descripción.
 - **Galería** de fotos y videos (Cloudinary) con visor ampliado (lightbox), navegación con teclado y textos alternativos.
 - Enlace a proyectos relacionados de la misma categoría (opcional si el tiempo lo permite; ver §7).
 
@@ -79,16 +79,17 @@ Todas las pantallas, salvo el login, requieren sesión válida (cookie `httpOnly
 - Límite de intentos por IP.
 
 ### 4.2 Escritorio (`/admin`)
-- Resumen: mensajes nuevos sin leer, número de proyectos publicados/borradores, número de servicios activos. Accesos rápidos.
+- Resumen: mensajes nuevos sin leer, número de proyectos publicados/borradores, número de servicios activos y de categorías. Accesos rápidos.
 
 ### 4.3 Proyectos (`/admin/proyectos`)
 - Tabla con búsqueda por título, filtro por categoría y estado (publicado/borrador), indicador "destacado".
-- **Crear / editar** (`/admin/proyectos/nuevo`, `/admin/proyectos/:id`): título, slug (autogenerado y editable), categoría, resumen, descripción, cliente, ubicación, fecha de ejecución, alcance, ficha técnica (filas etiqueta/valor añadibles y reordenables), publicado, destacado, orden.
+- **Crear / editar** (`/admin/proyectos/nuevo`, `/admin/proyectos/:id`): título, categoría, descripción (obligatoria), ubicación (obligatoria), cliente (opcional), fecha de inicio (mes y año, obligatoria), casilla "En ejecución" y fecha de fin (mes y año; obligatoria y no anterior al inicio salvo que esté en ejecución, en cuyo caso se oculta y se guarda vacía), ficha técnica opcional (0 o más filas etiqueta/valor añadibles y reordenables), publicado, destacado. El slug nunca se muestra: se genera solo al crear (también en categorías y servicios) y no cambia al editar.
+- **Publicar exige al menos una foto o video**: un borrador puede guardarse sin medios, pero publicar (formulario o acción rápida) responde 400 "Agrega al menos una foto o video antes de publicar". Un proyecto publicado no puede perder su último medio: hay que pasarlo a borrador o subir otro antes. El listado va del más reciente al más antiguo (el orden manual queda fuera del MVP).
 - **Gestión de medios** dentro de la edición del proyecto:
-  - Subir varias fotos/videos a la vez (arrastrar y soltar), con barra de progreso.
+  - Subir varias fotos o un video a la vez con el selector de archivos, con indicador de carga (sin arrastrar y soltar ni barra de progreso).
   - Tipos permitidos: JPG, PNG, WebP (≤ 10 MB) y MP4, WebM, MOV (≤ 50 MB). Máximo 10 archivos y 1 video por envío.
   - Agregar videos por URL de YouTube o Vimeo.
-  - Editar texto alternativo y leyenda, marcar portada, reordenar, eliminar (también se borra en Cloudinary).
+  - Editar el texto alternativo (la leyenda solo existe en la API), marcar portada, reordenar, eliminar (también se borra en Cloudinary).
 - Eliminar proyecto con confirmación (borra sus medios en Cloudinary).
 
 ### 4.4 Servicios y precios (`/admin/servicios`)
@@ -102,7 +103,7 @@ Todas las pantallas, salvo el login, requieren sesión válida (cookie `httpOnly
 - **Textos institucionales**: título y subtítulo del hero, propuesta de valor, quiénes somos, misión, visión, valores, lista de respaldo técnico (cifras/credenciales), nota legal de precios.
 
 ### 4.6 Buzón de mensajes (`/admin/mensajes`)
-- Lista paginada (más recientes primero) con filtro por estado: `NEW`, `READ`, `ARCHIVED`; búsqueda por nombre/correo.
+- Lista paginada (más recientes primero) con filtro por estado: Todos (bandeja: `NEW` + `READ`), Sin leer, Leídos y Archivados; búsqueda por nombre/correo.
 - Indicador de si el correo de notificación se envió o falló.
 - Detalle del mensaje (al abrirlo pasa a `READ`), acciones: marcar como no leído, archivar, eliminar, responder (abre `mailto:` / WhatsApp).
 
@@ -110,7 +111,7 @@ Todas las pantallas, salvo el login, requieren sesión válida (cookie `httpOnly
 - Crear, editar, ordenar y desactivar. Las usan proyectos y servicios; no se puede borrar una en uso.
 
 ### 4.8 Usuarios (`/admin/usuarios`)
-- Crear usuarios `ADMIN`. Desactivar y restablecer contraseña (solo `SUPER_ADMIN`). Cambiar la contraseña propia.
+- Crear usuarios `ADMIN`. Desactivar y restablecer contraseña (solo `SUPER_ADMIN`). Cambiar la contraseña propia y editar el propio nombre y correo (el correo exige la contraseña actual).
 
 ## 5. Mapa de pantallas
 
@@ -137,29 +138,29 @@ Todas las pantallas, salvo el login, requieren sesión válida (cookie `httpOnly
 ## 6. Checklist de requisitos
 
 ### Funcionales
-- [ ] RF-01 Inicio con hero, propuesta de valor, respaldo técnico y destacados.
-- [ ] RF-02 Quiénes somos, misión, visión y valores.
-- [ ] RF-03 Portafolio con filtro por categoría y paginación.
-- [ ] RF-04 Detalle de proyecto con ficha técnica y galería (fotos, videos y URL externa).
-- [ ] RF-05 Servicios y precios agrupados por categoría.
-- [ ] RF-06 Formulario de contacto: guarda en MySQL y envía correo (Resend o SMTP).
-- [ ] RF-07 WhatsApp y redes sociales.
-- [ ] RF-08 Login, `me`, logout y cambio de contraseña.
-- [ ] RF-09 Gestión de usuarios según rol.
-- [ ] RF-10 CRUD de categorías.
-- [ ] RF-11 CRUD de proyectos y medios.
-- [ ] RF-12 CRUD de servicios.
-- [ ] RF-13 Configuración del sitio.
-- [ ] RF-14 Buzón de mensajes y escritorio.
+- [x] RF-01 Inicio con hero, propuesta de valor, respaldo técnico y destacados.
+- [x] RF-02 Quiénes somos, misión, visión y valores.
+- [x] RF-03 Portafolio con filtro por categoría y paginación.
+- [x] RF-04 Detalle de proyecto con ficha técnica y galería (fotos, videos y URL externa).
+- [x] RF-05 Servicios y precios agrupados por categoría.
+- [x] RF-06 Formulario de contacto: guarda en MySQL y envía correo (Resend o SMTP).
+- [x] RF-07 WhatsApp y redes sociales.
+- [x] RF-08 Login, `me`, logout y cambio de contraseña.
+- [x] RF-09 Gestión de usuarios según rol.
+- [x] RF-10 CRUD de categorías.
+- [x] RF-11 CRUD de proyectos y medios.
+- [x] RF-12 CRUD de servicios.
+- [x] RF-13 Configuración del sitio.
+- [x] RF-14 Buzón de mensajes y escritorio.
 
 ### No funcionales
-- [ ] RNF-01 Mobile-first (≥ 360 px), tablet y escritorio.
+- [x] RNF-01 Mobile-first (≥ 360 px), tablet y escritorio.
 - [ ] RNF-02 Imágenes con `f_auto,q_auto`, carga diferida y Lighthouse móvil ≥ 85.
-- [ ] RNF-03 SEO: título y descripción por página, slugs, HTML semántico, `alt`.
+- [x] RNF-03 SEO: título y descripción por página, slugs, HTML semántico, `alt`.
 - [ ] RNF-04 Open Graph general, `robots.txt`, `sitemap.xml` y JSON-LD `LocalBusiness`.
 - [ ] RNF-05 Accesibilidad: contraste AA y navegación con teclado.
 - [ ] RNF-06 Seguridad: cookie `httpOnly`, bcrypt, Helmet, CORS estricto, rate limiting, validación Zod.
-- [ ] RNF-07 Sin archivos en disco; imágenes ≤ 10 MB, videos ≤ 50 MB, 1 video por petición.
+- [x] RNF-07 Sin archivos en disco; imágenes ≤ 10 MB, videos ≤ 50 MB, 1 video por petición.
 - [ ] RNF-08 Interfaz en español (es-CO), código en inglés.
 - [ ] RNF-09 TypeScript estricto, ESLint, Prettier y pruebas Vitest.
 

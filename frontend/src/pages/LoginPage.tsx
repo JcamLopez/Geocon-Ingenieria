@@ -2,10 +2,10 @@ import { loginSchema, type LoginInput } from '@geocon/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Navigate, useSearchParams } from 'react-router';
+import { Logo } from '../components/Logo';
+import { inputClass } from '../components/styles';
 import { useAuth } from '../context/AuthContext';
 import { usePageMeta } from '../hooks/usePageMeta';
-
-const inputClass = 'mt-1 w-full rounded-lg border border-metal bg-white px-3 py-2';
 
 export function LoginPage() {
   usePageMeta('Ingresar | GEOCON', 'Acceso al panel de administración.');
@@ -35,9 +35,12 @@ export function LoginPage() {
       <form
         onSubmit={onSubmit}
         noValidate
-        className="w-full max-w-sm space-y-4 rounded-xl bg-surface p-6"
+        className="w-full max-w-sm space-y-4 rounded-xl bg-white p-6"
       >
-        <h1 className="text-xl font-bold text-navy">Panel de administración</h1>
+        <header className="space-y-3 text-center">
+          <Logo className="mx-auto h-20 w-auto" />
+          <h1 className="text-xl font-bold text-navy">Panel de administración</h1>
+        </header>
 
         <label className="block">
           Correo

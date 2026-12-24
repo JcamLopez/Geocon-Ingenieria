@@ -1,3 +1,5 @@
+import type { PageMeta } from '@geocon/shared';
+
 const API_URL = import.meta.env.VITE_API_URL ?? '/api';
 
 export class ApiError extends Error {
@@ -9,15 +11,16 @@ export class ApiError extends Error {
   }
 }
 
-/** Llama a la API con la cookie de sesión y devuelve `data`. */
-export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+async function request(path: string, method: string, body?: unknown) {
   const res = await fetch(`${API_URL}${path}`, {
     method,
     credentials: 'include',
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
+    // Con FormData el navegador fija el Content-Type (con su boundary).
+    headers:
+      body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : undefined,
+    body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
   });
-  if (res.status === 204) return undefined as T;
+  if (res.status === 204) return null;
 
   // Un fallo del proxy o del servidor puede no venir en JSON.
   const json = await res.json().catch(() => null);
@@ -27,5 +30,15 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
       json?.error?.message ?? 'No fue posible conectar con el servidor',
     );
   }
-  return json.data as T;
+  return json;
+}
+
+/** Llama a la API con la cookie de sesión y devuelve `data`. */
+export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  return (await request(path, method, body))?.data as T;
+}
+
+/** Como `api`, para listados paginados: devuelve también `meta`. */
+export async function apiPage<T>(path: string): Promise<{ data: T[]; meta: PageMeta }> {
+  return request(path, 'GET');
 }

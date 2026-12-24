@@ -28,6 +28,10 @@ export const me: RequestHandler = async (req, res) => {
   res.json({ data: await authService.getProfile(req.user!.id) });
 };
 
+export const updateProfile: RequestHandler = async (req, res) => {
+  res.json({ data: await authService.updateProfile(req.user!.id, req.body) });
+};
+
 export const changePassword: RequestHandler = async (req, res) => {
   setSessionCookie(res, await authService.changePassword(req.user!.id, req.body));
   res.status(204).end();

@@ -66,23 +66,25 @@ model Category {
 }
 
 model Project {
-  id             Int       @id @default(autoincrement())
-  title          String    @db.VarChar(200)
-  slug           String    @unique @db.VarChar(191)
+  id             Int      @id @default(autoincrement())
+  title          String   @db.VarChar(200)
+  slug           String   @unique @db.VarChar(191)
   categoryId     Int
-  summary        String    @db.VarChar(300)
-  description    String    @db.Text
-  client         String?   @db.VarChar(150)
-  location       String?   @db.VarChar(150)
-  executedAt     DateTime? @db.Date
-  scope          String?   @db.Text
+  description    String   @db.Text
+  client         String?  @db.VarChar(150)
+  location       String   @db.VarChar(150)
+  /// Mes y año de inicio, "AAAA-MM"
+  startDate      String   @db.VarChar(7)
+  isOngoing      Boolean  @default(false)
+  /// "AAAA-MM"; null si el proyecto está en ejecución
+  endDate        String?  @db.VarChar(7)
   /// Ficha técnica: [{ "label": string, "value": string }] (validada con Zod)
   technicalSpecs Json?
-  isPublished    Boolean   @default(false)
-  isFeatured     Boolean   @default(false)
-  sortOrder      Int       @default(0)
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  isPublished    Boolean  @default(false)
+  isFeatured     Boolean  @default(false)
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   category Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   media    ProjectMedia[]
